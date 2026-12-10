@@ -5,13 +5,12 @@
   if (root.lang !== 'ar' || /^\/(tr|en|admin)(\/|$)/.test(location.pathname) || ['tr','en'].includes(query.get('lang')) || document.querySelector('.og-store-shell')) return;
 
   const categories = [
-    ['الورود','category=cat_3cd33c02-2fb9-4609-82c0-2898be0264a6'], ['القلادات','q=قلادة'],
-    ['العطور','q=عطر'], ['الفضة','q=فضة'], ['الأطفال','category=kids'],
-    ['بكجات','category=personalized'], ['حسب الطلب','category=drinkware'], ['الأراكيل','q=أركيلة']
+    ['الورود','category=cat_3cd33c02-2fb9-4609-82c0-2898be0264a6'], ['القلادات','category=cat_bb6c6aa1-4628-457f-a482-639e011bc174'],
+    ['العطور','category=perfumes_accessories'], ['الفضة','category=laser'], ['الأطفال','category=kids'],
+    ['بكجات','category=personalized'], ['حسب الطلب','category=drinkware'], ['الأراكيل','category=thermal']
   ];
   const shop = '/products/?';
   const catalog = location.pathname === '/products/';
-  const home = location.pathname === '/';
   const categoryLinks = categories.map(([label, filter]) => {
     const params = new URLSearchParams(filter);
     const active = catalog && [...params].every(([key,value]) => query.get(key) === value);
