@@ -70,5 +70,11 @@
     apply(sectionSettings, doc, language);
     const featured = doc.getElementById('personalized');
     if (featured?.parentElement === tiles.parentElement) tiles.after(featured);
+    if (featured && !featured.hidden) {
+      const hasBestsellers=featured.dataset.ogBestsellers==='true';
+      featured.querySelector('h2').textContent=hasBestsellers?'الأكثر طلباً':'منتجات مميزة';
+      const link=featured.querySelector('.pink-section-head > a');
+      if(link) link.href=hasBestsellers?'/products/?bestseller=1':'/products/';
+    }
   };
 })();

@@ -87,3 +87,11 @@ window.OGCustomerPWA={open:()=>open(true),isStandalone:installedNow};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",onReady,{once:true});
 else onReady();
 })();
+// Load the shared exterior only on the Arabic customer storefront.
+(() => {
+ const lang=new URLSearchParams(location.search).get('lang');
+ if(document.documentElement.lang!=='ar'||['tr','en'].includes(lang)||/^\/(tr|en|admin)(\/|$)/.test(location.pathname)) return;
+ const script=document.createElement('script');
+ script.src='/assets/og-ar-redesign/storefront.js';
+ document.head.append(script);
+})();
