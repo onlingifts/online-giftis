@@ -31,7 +31,7 @@
   const legacy = document.querySelector('body > header, header.pink-header, header.header, header.nav');
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = '/assets/og-ar-redesign/storefront.css';
+  style.href = '/assets/og-ar-redesign/storefront.css?v=20261210-banner';
   style.addEventListener('load', () => {
     legacy?.classList.add('og-store-legacy');
     document.body.prepend(header);

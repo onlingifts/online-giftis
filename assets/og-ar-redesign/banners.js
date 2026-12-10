@@ -32,6 +32,13 @@
    // Keep the main banner's heading and CTA when additional slides are enabled.
    if(row.source!=='home'){link.removeAttribute('aria-label');link.classList.remove('og-art-banner');link.classList.add('hero-image-only');link.querySelector('.boutique-hero-copy')?.remove();}
    if(!row.isDefault)link.querySelectorAll('picture source').forEach(source=>source.remove());
+   if(row.source!=='home'){
+    const backdrop=document.createElement('span');
+    backdrop.className='og-hero-mobile-backdrop';
+    backdrop.setAttribute('aria-hidden','true');
+    backdrop.style.backgroundImage='url('+JSON.stringify(row.asset)+')';
+    link.prepend(backdrop);
+   }
    track.append(link);return link;
   });hero.append(track);
   window.OGHomeLayout?.apply(data.storefront,document,language);

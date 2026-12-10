@@ -49,3 +49,55 @@ html[lang=ar] body.og-red-home .boutique-hero .pink-hero-link picture img { disp
   .og-store-ready a,.og-store-ready button { touch-action:manipulation; }
 }
 @media (prefers-reduced-motion:reduce) { .og-store-ready * { scroll-behavior:auto !important; } }
+
+/* Keep the Arabic homepage slider compact at phone widths. */
+@media (max-width: 760px) {
+  html[lang=ar] body.og-red-home .boutique-hero {
+    margin:0 !important;
+    padding:0 !important;
+  }
+  html[lang=ar] body.og-red-home .boutique-hero .hero-slider-track,
+  html[lang=ar] body.og-red-home .boutique-hero .pink-hero-link {
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    min-height:0 !important;
+    height:auto !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:hidden;
+    border-radius:0;
+  }
+  html[lang=ar] body.og-red-home .boutique-hero .hero-slide {
+    align-self:stretch;
+  }
+  html[lang=ar] body.og-red-home .boutique-hero .pink-hero-link > picture {
+    position:absolute !important;
+    inset:0 !important;
+    padding:0 !important;
+  }
+  html[lang=ar] body.og-red-home .boutique-hero .pink-hero-link > picture img {
+    aspect-ratio:auto !important;
+    background:transparent !important;
+  }
+  .og-red-home .og-hero-mobile-backdrop {
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background-position:center;
+    background-size:cover;
+    filter:blur(18px);
+    transform:scale(1.16);
+    opacity:.58;
+  }
+  html[lang=ar] body.og-red-home #ogMovingCategories {
+    margin-block-start:6px !important;
+  }
+  html[lang=ar] body.og-red-home #ogMovingCategories .pink-section-head {
+    margin-block-start:0;
+  }
+}
+@media (min-width: 761px) {
+  .og-hero-mobile-backdrop { display:none; }
+}
