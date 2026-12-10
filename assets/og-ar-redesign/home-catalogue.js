@@ -56,7 +56,7 @@
   for(const section of OGHomeLayout.sections(homeLayout)){
    const ids=hosts[section.key];if(!ids)continue;
    const host=$(ids[0]),el=$(ids[1]);if(!host||!el)continue;
-   const bestsellers=section.key==='featured'&&section.enabled!==false?catalogue.filter(p=>p.storefront?.isBestseller):[];
+   const bestsellers=section.key==='featured'&&section.enabled!==false?catalogue.filter(p=>p.storefront?.isBestseller || (Array.isArray(p.categories) ? p.categories : String(p.category||'').split(',')).includes('cat_cd93d32f-d427-4542-aad7-f1958012c278')):[];
    const products=bestsellers.length?bestsellers.slice(0,Math.max(1,Math.min(24,Number(section.limit)||6))):OGHomeLayout.select(section,catalogue,categoryRows,c=>window.OGBoutique?.role(c));
    if(section.key==='featured'){const featured=document.getElementById('personalized');if(featured) featured.dataset.ogBestsellers=String(bestsellers.length>0);}
    el.hidden=section.enabled===false||!products.length;const cards=products.map(productCard).join('');if(host.innerHTML!==cards){host.innerHTML=cards;bindFavoriteButtons(host);}

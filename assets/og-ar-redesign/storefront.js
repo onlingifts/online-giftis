@@ -7,7 +7,7 @@
   const categories = [
     ['الورود','category=cat_3cd33c02-2fb9-4609-82c0-2898be0264a6'], ['القلادات','category=cat_bb6c6aa1-4628-457f-a482-639e011bc174'],
     ['العطور','category=perfumes_accessories'], ['الفضة','category=laser'], ['الأطفال','category=kids'],
-    ['بكجات','category=personalized'], ['حسب الطلب','category=drinkware'], ['الأراكيل','category=thermal']
+    ['بكجات','category=personalized'], ['حسب الطلب','category=assorted'], ['الأراكيل','category=thermal']
   ];
   const shop = '/products/?';
   const catalog = location.pathname === '/products/';
@@ -25,7 +25,7 @@
   header.className = 'og-store-shell';
   header.innerHTML = '<div class="og-store-top"><a class="og-store-brand" href="/" aria-label="Online Gifts"><img width="114" height="54" src="/assets/og-ar-redesign/logo-gold.svg" alt="Online Gifts"></a>' +
     '<form class="og-store-search" action="/products/" role="search"><input type="search" name="q" aria-label="ابحث عن منتج" placeholder="ابحث عن منتج…" maxlength="150"><button type="submit">بحث</button></form>' +
-    '<div class="og-store-actions">' + account + favorites + cart + bestseller + '<select aria-label="عملة عرض الأسعار" id="ogDisplayCurrency"><option value="TRY">TRY</option><option value="USD">USD</option></select></div></div>' +
+    '<div class="og-store-actions">' + account + favorites + cart + bestseller + '<select aria-label="عملة عرض الأسعار" title="التحويل تقريبي. إجمالي الطلب بالليرة التركية." id="ogDisplayCurrency"><option value="TRY">TRY</option><option value="USD">USD</option></select></div></div>' +
     '<nav class="og-store-categories" id="ogStoreCategories" aria-label="تصنيفات المتجر"><a href="/">الرئيسية</a>' + categoryLinks + '</nav>';
   header.querySelector('input').value = query.get('q') || '';
   const legacy = document.querySelector('body > header, header.pink-header, header.header, header.nav');
