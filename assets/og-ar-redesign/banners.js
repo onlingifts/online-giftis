@@ -58,3 +58,17 @@
  }
  window.OGHomeBanners={library,picks,heroRows,mountHero};
 })();
+
+(() => {
+  const layout = window.OGHomeLayout;
+  if (!layout) return;
+  const apply = layout.apply;
+  layout.apply = (settings, doc, language) => {
+    const tiles = doc.querySelector('.og-red-categories');
+    if (!tiles) return apply(settings, doc, language);
+    const { hero, ...sectionSettings } = settings ?? {};
+    apply(sectionSettings, doc, language);
+    const featured = doc.getElementById('personalized');
+    if (featured?.parentElement === tiles.parentElement) tiles.after(featured);
+  };
+})();
