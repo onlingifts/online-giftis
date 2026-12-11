@@ -1,0 +1,19 @@
+name: Arabic recipient book UI
+on:
+  push:
+    branches: [main, fix/ar-recipient-book-20261211]
+    paths: ['assets/og-ar-redesign/recipients.js', 'products/index.html', 'scripts/recipients-ui.test.cjs', '.github/workflows/ar-recipient-book.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node --test scripts/recipients-ui.test.cjs
