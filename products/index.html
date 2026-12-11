@@ -744,13 +744,16 @@ function renderSearchSuggestions(){
  const names=query.length<2?[]:[...new Set(state.products.map(productName).filter(name=>searchText(name).includes(query)))].slice(0,8);
  list.replaceChildren(...names.map(name=>new Option(name,name)));
 }
+function categoryParent(key){
+ return lang()==='ar'?state.categoryMeta[key]?.parentKey:null;
+}
 function visibleProducts(){
  const maxPrice=Number(new URLSearchParams(location.search).get('maxPrice'));
  const q=searchText(state.search),fav=favoriteIds();
  return state.products.filter(p=>{
   if(maxPrice>0&&!(Number(p.price)>0&&Number(p.price)<=maxPrice))return false;
   const hay=searchText(productName(p)+' '+productDescription(p)+' '+String(p.storefront?.searchTerms||'')+' '+String(p.storefront?.searchSynonyms||'')+' '+categoryList(p).join(' '));
-  return (!q||hay.includes(q))&&(state.category==='all'||categoryList(p).includes(state.category))&&(!state.favoritesOnly||fav.has(String(p.id)))&&(!state.saleOnly||isSale(p))&&(!state.bestsellersOnly||Boolean(p.storefront?.isBestseller))
+  return (!q||hay.includes(q))&&(state.category==='all'||categoryList(p).some(key=>key===state.category||categoryParent(key)===state.category))&&(!state.favoritesOnly||fav.has(String(p.id)))&&(!state.saleOnly||isSale(p))&&(!state.bestsellersOnly||Boolean(p.storefront?.isBestseller))
  })
 }
 const categoryCampaigns={
@@ -800,8 +803,14 @@ function renderCategories(){
  const set=[];
  state.categoryOrder.forEach(c=>{if(c!=='all'&&!set.includes(c))set.push(c)});
  state.products.forEach(p=>categoryList(p).forEach(c=>{if(!set.includes(c)&&(!Object.keys(state.categoryMeta).length||state.categoryMeta[c]))set.push(c)}));
+ const selectedParent=categoryParent(state.category)||state.category;
+ const categoryButton=(key,label=categoryLabel(key))=>'<button class="cat-btn '+(!state.favoritesOnly&&!state.saleOnly&&!state.bestsellersOnly&&state.category===key?'active':'')+'" data-cat="'+esc(key)+'">'+esc(label)+'</button>';
+ const categoryButtons=set.filter(key=>!categoryParent(key)).map(key=>{
+  const children=selectedParent===key?set.filter(child=>categoryParent(child)===key):[];
+  return categoryButton(key)+children.map(child=>categoryButton(child,'↳ '+categoryLabel(child))).join('');
+ }).join('');
  categories.innerHTML='<button class="cat-btn '+(state.bestsellersOnly?'active':'')+'" data-bestsellers="1"><i class="fa-solid fa-fire"></i> '+txt('الأكثر طلباً','Çok satanlar')+'</button><button class="cat-btn '+(state.saleOnly?'active':'')+'" data-sales="1"><i class="fa-solid fa-tags"></i> '+txt('التخفيضات','İndirimler')+'</button><button class="cat-btn '+(state.favoritesOnly?'active':'')+'" data-favorites="1"><i class="fa-solid fa-heart"></i> '+txt('المفضلة','Favoriler')+'</button><button class="cat-btn '+(!state.favoritesOnly&&!state.saleOnly&&!state.bestsellersOnly&&state.category==='all'?'active':'')+'" data-cat="all">'+esc(categoryLabel('all'))+'</button>'+
-  set.map(c=>'<button class="cat-btn '+(!state.favoritesOnly&&!state.saleOnly&&!state.bestsellersOnly&&state.category===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(categoryLabel(c))+'</button>').join('');
+  categoryButtons;
  categories.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{state.favoritesOnly=false;state.saleOnly=false;state.bestsellersOnly=false;state.category=b.dataset.cat;const url=new URL(location.href);url.searchParams.delete('favorites');url.searchParams.delete('sale');url.searchParams.delete('bestseller');if(state.category==='all')url.searchParams.delete('category');else url.searchParams.set('category',state.category);history.pushState({},'',url);renderCategories();renderProducts()}));categories.querySelector('[data-favorites]')?.addEventListener('click',()=>{state.favoritesOnly=true;state.saleOnly=false;state.bestsellersOnly=false;state.category='all';const url=new URL(location.href);url.searchParams.delete('category');url.searchParams.delete('sale');url.searchParams.delete('bestseller');url.searchParams.set('favorites','1');history.pushState({},'',url);renderCategories();renderProducts()})
  categories.querySelector('[data-sales]')?.addEventListener('click',()=>{state.saleOnly=true;state.favoritesOnly=false;state.bestsellersOnly=false;state.category='all';const url=new URL(location.href);url.searchParams.delete('favorites');url.searchParams.delete('category');url.searchParams.delete('bestseller');url.searchParams.set('sale','1');history.pushState({},'',url);renderCategories();renderProducts()});
  categories.querySelector('[data-bestsellers]')?.addEventListener('click',()=>{state.bestsellersOnly=true;state.saleOnly=false;state.favoritesOnly=false;state.category='all';const url=new URL(location.href);url.searchParams.delete('favorites');url.searchParams.delete('sale');url.searchParams.delete('category');url.searchParams.set('bestseller','1');history.pushState({},'',url);renderCategories();renderProducts()});
