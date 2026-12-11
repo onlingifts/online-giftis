@@ -2,7 +2,7 @@ name: Arabic recipient book UI
 on:
   push:
     branches: [main, fix/ar-recipient-book-20261211]
-    paths: ['assets/og-ar-redesign/recipients.js', 'assets/og-ar-redesign/customer-profile.js', 'scripts/customer-profile-ui.test.cjs', 'assets/og-ar-redesign/customer-orders.js', 'scripts/customer-orders-ui.test.cjs', 'assets/og-ar-redesign/product-reviews.js', 'assets/product-page.js', 'scripts/product-reviews-ui.test.cjs', 'products/index.html', 'scripts/recipients-ui.test.cjs', '.github/workflows/ar-recipient-book.yml']
+    paths: ['assets/og-ar-redesign/recipients.js', 'assets/og-ar-redesign/customer-profile.js', 'scripts/customer-profile-ui.test.cjs', 'scripts/customer-checkout-auth.test.cjs', 'assets/og-ar-redesign/customer-orders.js', 'scripts/customer-orders-ui.test.cjs', 'assets/og-ar-redesign/product-reviews.js', 'assets/product-page.js', 'scripts/product-reviews-ui.test.cjs', 'products/index.html', 'scripts/recipients-ui.test.cjs', '.github/workflows/ar-recipient-book.yml']
 permissions:
   contents: read
 jobs:
@@ -16,4 +16,4 @@ jobs:
           node-version: '24'
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
-      - run: node --test scripts/recipients-ui.test.cjs scripts/product-reviews-ui.test.cjs scripts/customer-orders-ui.test.cjs scripts/customer-profile-ui.test.cjs
+      - run: node --test scripts/recipients-ui.test.cjs scripts/product-reviews-ui.test.cjs scripts/customer-orders-ui.test.cjs scripts/customer-profile-ui.test.cjs scripts/customer-checkout-auth.test.cjs
