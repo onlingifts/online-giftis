@@ -932,7 +932,7 @@ function renderAccount(){
  const customer=state.customer||{},benefits=state.benefits||{};
  $('memberDisplayName').textContent=customer.displayName||txt('عضو Online Gifts','Online Gifts Üyesi');
  $('memberEmail').textContent=customer.email||'';
- const first=Boolean(benefits.firstOrderDiscountAvailable);
+ const first=Boolean(benefits.firstOrderDiscountAvailable) && !(lang()==='ar' && Number(benefits.loyaltyDiscountAmount)>0);
  $('memberFirstOrderCard').hidden=!first;
  const weekly=benefits.weekly||{};
  const orderCount=Math.min(5,Number(weekly.orderCount||0)),itemCount=Math.min(5,Number(weekly.itemCount||0));
@@ -1048,6 +1048,10 @@ function renderCart(){
  $('cartItems').querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{const x=state.cart[Number(b.dataset.remove)];state.uploads.delete(x.productId);OGProductDesign?.removeAttachment(x.productId).catch(()=>{});state.cart.splice(Number(b.dataset.remove),1);saveCart();renderCart()}));
  renderPayment()
 }
+function checkoutLoyaltyDiscount(subtotal){
+ return state.customer && lang()==='ar' && !location.pathname.startsWith('/tr/')
+  ? Math.min(Number(state.benefits?.loyaltyDiscountAmount||0), Math.round(subtotal*100)/100) : 0;
+}
 function renderPayment(){
  const cod=$('payCod'),bank=$('payBank'),details=$('bankDetails'),warning=$('paymentWarning'),info=$('bankInfo');
  if(!cod||!bank)return;
@@ -1075,7 +1079,9 @@ function renderPayment(){
  window.OGInfluencers?.refresh();
 
  const influencerQuote=window.OGInfluencers?.getQuote();
- const memberDiscount=influencerQuote?Number(influencerQuote.discountAmount):state.customer&&state.benefits?.firstOrderDiscountAvailable?Math.min(200,subtotal):0;
+ const loyaltyDiscount=checkoutLoyaltyDiscount(subtotal);
+ const memberDiscount=influencerQuote ? Number(influencerQuote.discountAmount) : loyaltyDiscount ||
+  (state.customer&&state.benefits?.firstOrderDiscountAvailable ? Math.min(200,subtotal) : 0);
  const hasItems=state.cart.some(item=>Number(item.quantity)>0);
  const deliveryFee=hasItems&&!state.config?.freeDelivery?Math.max(0,Number(state.config?.deliveryFee||0)):0;
  const codFee=hasItems&&state.paymentMethod==='cod'?Number(state.config?.codFee??75):0;
@@ -1087,7 +1093,7 @@ function renderPayment(){
  if(currentWrapping){currentWrapping.hidden=!wrappingFee;currentWrapping.querySelector('strong').textContent=money(wrappingFee);}
  const grandTotal=Math.round((Math.max(0,subtotal-memberDiscount)+deliveryFee+codFee+wrappingFee)*100)/100;
  const discountRow=$('memberDiscountRow'),discountAmount=$('memberDiscountAmount');
- if(discountRow){discountRow.hidden=memberDiscount<=0;const label=discountRow.querySelector('.trn');if(label){label.dataset.ar=influencerQuote?'كوبون خصم':'خصم العضوية لأول طلب';label.dataset.tr=influencerQuote?'İçerik üreticisi indirimi':'Üyelik ilk sipariş indirimi';label.textContent=lang()==='tr'?label.dataset.tr:label.dataset.ar;}}
+ if(discountRow){discountRow.hidden=memberDiscount<=0;const label=discountRow.querySelector('.trn');if(label){label.dataset.ar=influencerQuote?'كوبون خصم':loyaltyDiscount?'خصم العميل الدائم':'خصم العضوية لأول طلب';label.dataset.tr=influencerQuote?'İçerik üreticisi indirimi':'Üyelik ilk sipariş indirimi';label.textContent=lang()==='tr'?label.dataset.tr:label.dataset.ar;}}
  if(discountAmount)discountAmount.textContent='-'+money(memberDiscount);
  const deliveryFeeAmount=$('deliveryFeeAmount');
  if(deliveryFeeAmount)deliveryFeeAmount.textContent=!state.configLoaded?'—':deliveryFee>0?money(deliveryFee):txt('مجاني','Ücretsiz');
@@ -1167,6 +1173,8 @@ async function checkout(){
   paymentMethod:state.paymentMethod,giftWrappingType:state.giftWrappingType
  };
  try{Object.assign(payload,window.OGInfluencers?.orderFields(payload)||{});}catch(error){checkoutError(error.message);return;}
+ if(state.customer&&lang()==='ar'&&!location.pathname.startsWith('/tr/')&&!payload.storeCouponCode&&!payload.influencerCode)
+  payload.loyaltyDiscountAmount=checkoutLoyaltyDiscount(state.cart.reduce((sum,item)=>sum+Number(item.price||0)*item.quantity,0));
  const form=new FormData();form.append('payload',JSON.stringify(payload));
  for(const x of state.cart){const file=state.uploads.get(x.productId);if(file)form.append('customization_'+x.productId,file)}
  if(state.paymentMethod==='bank_transfer'&&state.receipt)form.append('transferReceipt',state.receipt);
@@ -1175,6 +1183,10 @@ async function checkout(){
   const token=window.OGCustomerAuth?await OGCustomerAuth.getAccessToken():null;
   const headers=token?{Authorization:'Bearer '+token}:undefined;
   const r=await fetch(API+'/api/store/orders',{method:'POST',body:form,headers}),d=await r.json();
+  if(!r.ok&&d.error==='loyalty_discount_changed'){
+   await loadCustomerAccount();
+   throw new Error('تغيّر خصم العميل الدائم. راجع الإجمالي قبل تثبيت الطلب.');
+  }
   if(!r.ok)throw new Error(window.OGInfluencers?.orderError(d.error)||d.error||txt('تعذر تثبيت الطلب','Sipariş oluşturulamadı'));if(d.order?.status==='cancelled')throw new Error(txt('هذا الطلب ملغى؛ أزل الجائزة وأعد اختيارها لبدء طلب جديد.','Bu sipariş iptal edildi; yeni sipariş için ödülü kaldırıp yeniden seç.'));
   result.className='checkout-result show ok';
   let success=txt('تم تثبيت طلبك بنجاح. رقم الطلب: ','Siparişiniz başarıyla oluşturuldu. Sipariş no: ')+esc(d.order.orderNumber);
