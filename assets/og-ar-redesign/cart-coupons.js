@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const api = 'https://api.onlinegiftis.com/api/store/influencer';
+  const storeCouponApi = 'https://api.onlinegiftis.com/api/store/coupons';
   const savedKey = 'og_influencer_campaign';
   const linkKey = new URLSearchParams(location.search).get('ref');
   const keyPattern = /^[a-f0-9]{32}$/;
@@ -14,18 +15,25 @@
     coupon_changed: ['تغيّر العرض. تحقّق من الخصم قبل تثبيت الطلب.', 'Kampanya değişti. Siparişten önce indirimi kontrol edin.'],
     order_request_conflict: ['تغيّرت بيانات المحاولة السابقة. راجع الطلب وأعد المحاولة.', 'Önceki denemenin bilgileri değişti. Siparişi kontrol edip tekrar deneyin.'],
     coupon_conflict: ['اختر كوبون خصم أو جائزة العجلة.', 'İçerik üreticisi kodu veya çark ödülünden birini seçin.'],
+    sign_in_required: ['سجّل الدخول لاستخدام كوبون المتجر.', 'Mağaza kuponunu kullanmak için giriş yapın.'],
+    store_coupon_expired: ['انتهت صلاحية الكوبون.', 'Kuponun süresi doldu.'],
+    store_coupon_exhausted: ['بلغ الكوبون حد الاستخدام.', 'Kupon kullanım sınırına ulaştı.'],
+    store_coupon_first_order: ['هذا الكوبون للطلب الأول فقط.', 'Bu kupon yalnızca ilk sipariş için geçerlidir.'],
+    store_coupon_minimum: ['إجمالي المنتجات أقل من الحد الأدنى لهذا الكوبون.', 'Ürün toplamı bu kuponun alt sınırının altında.'],
+    store_coupon_not_applicable: ['الكوبون لا يشمل المنتجات الموجودة في السلة.', 'Kupon sepetteki ürünleri kapsamıyor.'],
+    store_coupon_unknown: ['الكود غير متاح.', 'Kod kullanılamıyor.'],
   };
   function message(error) {
     const labels = errors[error];
     return labels ? tr(...labels) : tr('تعذّر التحقق. حاول مرة أخرى.', 'İşlem doğrulanamadı. Tekrar deneyin.');
   }
-  async function call(path, body, authenticated = false) {
+  async function call(path, body, authenticated = false, endpoint = api) {
     const token = authenticated ? await window.OGCustomerAuth?.getAccessToken() : null;
     if (authenticated && !token) throw Error('sign_in_required');
     const headers = new Headers();
     if (body !== undefined) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', 'Bearer ' + token);
-    const response = await fetch(api + path, { method: body === undefined ? 'GET' : 'POST', headers,
+    const response = await fetch(endpoint + path, { method: body === undefined ? 'GET' : 'POST', headers,
       body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' });
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
@@ -55,6 +63,7 @@
   let cartStatus;
   let busyLink = false;
   let currentOrder;
+  let manualEntry = false;
 
   function storeReferral() {
     try { localStorage.setItem(savedKey, JSON.stringify(referral)); } catch {}
@@ -81,18 +90,41 @@
     finally { busyLink = false; checkout.update(); }
   }
 
-  function selectCode(value) {
+  function selectCode(value, userEntered = false) {
+    manualEntry = userEntered;
     code = value.trim().toUpperCase();
     if (input) input.value = code;
     cartKey = '';
     checkout.update();
   }
 
+  function allowsStoreCoupon() {
+    return manualEntry && document.documentElement.lang === 'ar' && !/^\/tr(?:\/|$)/.test(location.pathname);
+  }
+
+  async function quoteCode(selected, items, customer, allowStoreCoupon) {
+    if (allowStoreCoupon && customer) {
+      try {
+        const result = await call('/quote', { items, code: selected }, true, storeCouponApi);
+        return { ...result, storeCoupon: true };
+      } catch (error) {
+        if (!['store_coupon_unknown', 'not_found'].includes(error.message)) throw error;
+      }
+    }
+    try {
+      return await call('/quote', { items, influencerCode: selected }, Boolean(customer));
+    } catch (error) {
+      if (allowStoreCoupon && !customer && error.message === 'invalid_coupon') throw Error('sign_in_required');
+      throw error;
+    }
+  }
+
   function refresh() {
     if (!checkout) return;
     const items = checkout.cart().map(({ productId, quantity }) => ({ productId, quantity }));
     const customer = checkout.customer();
-    const next = JSON.stringify([code, customer?.id, items]);
+    const allowStoreCoupon = allowsStoreCoupon();
+    const next = JSON.stringify([code, customer?.id, items, allowStoreCoupon]);
     if (next === cartKey) { renderStatus(); return; }
     cartKey = next;
     const version = ++requestVersion;
@@ -106,7 +138,7 @@
     const selected = code;
     timer = setTimeout(async () => {
       try {
-        const result = await call('/quote', { items, influencerCode: selected }, Boolean(customer));
+        const result = await quoteCode(selected, items, customer, allowStoreCoupon);
         if (version === requestVersion) quote = result;
       } catch (error) {
         if (version === requestVersion) failure = error.message;
@@ -148,7 +180,7 @@
     cartStatus = host.querySelector('[role="status"]');
     const apply = () => {
       if (!input.reportValidity()) return;
-      selectCode(input.value);
+      selectCode(input.value, true);
     };
     host.querySelector('[data-apply]').onclick = apply;
     host.querySelector('[data-remove-code]').onclick = () => {
@@ -254,8 +286,16 @@
   window.OGInfluencers = {
     mount, refresh, syncAccount,
     getQuote: () => checkout && !checkout.wheelSelected() ? quote : null,
-    blocked: () => busyLink || pending && !checkout?.wheelSelected(),
+    blocked: () => busyLink || (pending || (allowsStoreCoupon() && Boolean(failure))) && !checkout?.wheelSelected(),
     orderFields(payload) {
+      if (!checkout.wheelSelected() && (pending || (allowsStoreCoupon() && failure)))
+        throw Error(pending ? tr('انتظر التحقق من الكوبون.', 'Kupon doğrulamasını bekleyin.') : message(failure));
+      if (!checkout.wheelSelected() && quote?.storeCoupon) {
+        const fields = { storeCouponCode: quote.code, storeCouponDiscountAmount: quote.discountAmount };
+        const signature = JSON.stringify([payload, fields]);
+        if (currentOrder?.signature !== signature) currentOrder = { signature, key: crypto.randomUUID() };
+        return { ...fields, storeCouponRequestId: currentOrder.key };
+      }
       const fields = referral?.expiresAt > Date.now() ? { influencerReferral: referral.key } : {};
       if (!checkout.wheelSelected() && quote) {
         fields.influencerCode = quote.code;
@@ -272,7 +312,7 @@
     orderError(error) {
       if (!Object.hasOwn(errors, error)) return null;
       if (error === 'order_request_conflict') currentOrder = null;
-      if (error === 'coupon_changed' || error === 'invalid_coupon') selectCode(code);
+      if (error === 'coupon_changed' || error === 'invalid_coupon' || error.startsWith('store_coupon_')) selectCode(code, manualEntry);
       return message(error);
     },
   };
