@@ -214,11 +214,43 @@
    const info=document.querySelector('.info');if(info&&!info.querySelector('.retry-product')){const button=document.createElement('button');button.className='buy retry-product';button.textContent=txt('إعادة المحاولة','Tekrar dene');button.onclick=()=>{button.remove();refresh()};info.append(button)}
   }
  }
+ function requestArabicCustomization(){
+  const dialog=document.createElement('dialog');
+  dialog.dir='rtl';
+  dialog.setAttribute('aria-labelledby','product-customization-title');
+  Object.assign(dialog.style,{width:'min(28rem, calc(100% - 2rem))',boxSizing:'border-box',padding:'1.25rem',border:'1px solid #ead8d5',borderRadius:'1rem',background:'#fff',color:'#222'});
+  dialog.innerHTML=`<form>
+   <h2 id="product-customization-title">تخصيص المنتج</h2>
+   <label for="product-customization-text">الاسم أو العبارة المطلوبة</label>
+   <textarea id="product-customization-text" required maxlength="500" rows="3" style="display:block;width:100%;box-sizing:border-box;margin:.5rem 0 1rem"></textarea>
+   <button class="buy" type="submit">أضف إلى السلة</button>
+   <button type="button" data-cancel style="margin-inline-start:.5rem">إلغاء</button>
+  </form>`;
+  const field=dialog.querySelector('textarea');
+  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  field.addEventListener('input',()=>field.setCustomValidity(''));
+  dialog.querySelector('form').onsubmit=event=>{
+   event.preventDefault();
+   const value=field.value.trim();
+   if(!value){
+    field.setCustomValidity('اكتب الاسم أو العبارة المطلوبة.');
+    field.reportValidity();
+    return;
+   }
+   dialog.close();
+   add(value,true,true);
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+  field.focus();
+ }
  function add(customOverride,skipPrompt=false,forceIncrement=false){
   if(!product||!product.orderable)return;
   let custom=typeof customOverride==='string'?customOverride:'';
   const needsText=Boolean(product.requiresCustomizationText??(product.customizationType==='text'||product.customizationType==='text_and_image'));
   if(needsText&&!skipPrompt){
+   if(currentLang==='ar'){requestArabicCustomization();return;}
    custom=prompt(txt('اكتب الاسم أو النص المطلوب لهذا المنتج:','Bu ürün için isim veya istediğiniz metni yazın:'))?.trim()||'';
    if(!custom)return
   }
