@@ -27,7 +27,7 @@ test('actual Arabic checkout asks guests to sign in, preserves cart/recipient an
   });
   await page.goto('https://fixture.test/products/?cart=1');
   await page.locator('#cartModal.open').waitFor();await page.locator('#checkoutName').fill('مستلم محفوظ');
-  await page.locator('#checkoutSubmit:enabled').waitFor();await page.locator('#checkoutSubmit').click();
+  try{await page.locator('#checkoutSubmit:enabled').waitFor({timeout:5000});}catch(error){console.log(JSON.stringify({errors,cart:await page.locator('#cartItems').innerText(),button:await page.locator('#checkoutSubmit').evaluate(el=>({disabled:el.disabled,display:getComputedStyle(el).display})),storage:await page.evaluate(()=>localStorage.getItem('og_cart_v1')),body:await page.locator('body').innerText()}));throw error;}await page.locator('#checkoutSubmit').click();
   await page.locator('#accountModal.open').waitFor();assert.match(await page.locator('#accountResult').innerText(),/سجّل الدخول أو أنشئ حساباً/);
   await page.locator('#accountEmail').fill('buyer@example.test');await page.locator('#accountPassword').fill('LocalFixture123');await page.locator('#accountSubmit').click();
   await page.locator('#cartModal.open').waitFor();assert.equal(await page.locator('#checkoutName').inputValue(),'مستلم محفوظ');
