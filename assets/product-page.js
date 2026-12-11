@@ -144,6 +144,10 @@
  }
  function setProduct(p){
   product=p;
+  if(currentLang==='ar'&&!document.getElementById('og-review-loader')){
+   const reviews=()=>{const script=document.createElement('script');script.id='og-review-loader';script.src='/assets/og-ar-redesign/product-reviews.js?v=1';document.body.appendChild(script)};
+   if(window.OGCustomerAuth)reviews();else{const auth=document.createElement('script');auth.src='/assets/customer-auth.js?v=20261017-audit1';auth.onload=reviews;auth.onerror=reviews;document.body.appendChild(auth);}
+  }
   // Keep the existing Product node in sync when live price/stock changes.
   document.querySelectorAll('script[type="application/ld+json"]').forEach(node=>{
    let value;try{value=JSON.parse(node.textContent)}catch{return}
