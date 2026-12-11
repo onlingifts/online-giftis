@@ -1,3 +1,4 @@
+import { generateArabicEditorial } from './ar-seo-editorial.mjs';
 import { rmSync, mkdirSync, writeFileSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { merchantFeed } from './merchant-feed.mjs';
@@ -202,7 +203,9 @@ try{
  generateHomeSnapshot(categories);
 }catch(error){console.warn('Home snapshot retained: '+error.message)}
 const searchPaths=generateSearchPages(products);
+const editorialUrls=await generateArabicEditorial();
 const staticUrls=[
+  ...editorialUrls,
   ...searchPaths.map(path=>[SITE+path,0.8,'weekly']),
   [SITE+'/',1.0,'daily'],
   [SITE+'/products/',0.95,'daily'],

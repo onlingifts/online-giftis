@@ -9,6 +9,8 @@ on:
       - main
     paths:
       - "scripts/generate-product-pages.mjs"
+      - "scripts/ar-seo-editorial.mjs"
+      - "scripts/ar-seo-editorial.test.mjs"
       - "scripts/merchant-feed.mjs"
       - "scripts/seo-localization.mjs"
       - "scripts/catalog-seo.mjs"
@@ -57,7 +59,7 @@ jobs:
           node-version: "24"
 
       - name: Validate merchant feed
-        run: node --test scripts/check-merchant-feed.mjs
+        run: node --test scripts/check-merchant-feed.mjs scripts/ar-seo-editorial.test.mjs
 
       - name: Generate product pages
         run: node scripts/generate-product-pages.mjs
@@ -77,7 +79,8 @@ jobs:
         run: |
           git config user.name "online-gifts-seo-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A .seo-page-state.json feeds products tr/products product-images assets/previews assets/image-manifest.js index.html sitemap.xml image-sitemap.xml flowers-turkey flower-delivery-istanbul flower-delivery-gaziantep tr/cicek-teslimati tr/istanbul-cicek tr/gaziantep-cicek en/flower-delivery-turkey en/flower-delivery-istanbul en/flower-delivery-gaziantep gifts-istanbul gifts-gaziantep gifts-konya gifts-bursa custom-gifts-turkey tr/istanbul-hediye tr/gaziantep-hediye tr/konya-hediye tr/bursa-hediye tr/kisiye-ozel-hediye
+          if [ -f .ar-editorial-state.json ]; then git add .ar-editorial-state.json; fi
+          git add -A .seo-page-state.json blog occasions feeds products tr/products product-images assets/previews assets/image-manifest.js index.html sitemap.xml image-sitemap.xml flowers-turkey flower-delivery-istanbul flower-delivery-gaziantep tr/cicek-teslimati tr/istanbul-cicek tr/gaziantep-cicek en/flower-delivery-turkey en/flower-delivery-istanbul en/flower-delivery-gaziantep gifts-istanbul gifts-gaziantep gifts-konya gifts-bursa custom-gifts-turkey tr/istanbul-hediye tr/gaziantep-hediye tr/konya-hediye tr/bursa-hediye tr/kisiye-ozel-hediye
           if git diff --cached --quiet; then
             echo "No product SEO changes to commit."
             exit 0
