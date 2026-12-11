@@ -494,7 +494,7 @@ img{max-width:100%}
    <div class="category-visual" id="categoryVisual" aria-hidden="true"><span class="visual-ring"></span><span class="visual-card visual-a"></span><span class="visual-card visual-b"></span><span class="visual-card visual-c"></span><span class="visual-sticker"><i class="fa-solid fa-gift"></i></span></div>
   </div>
   <div class="shop-tools">
-   <datalist id="productSuggestions"></datalist><div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="productSearch" list="productSuggestions" autocomplete="off" class="trn-placeholder" data-ar-placeholder="ابحث باسم المنتج..." data-tr-placeholder="Ürün ara..." placeholder="ابحث باسم المنتج..."></div>
+   <datalist id="productSuggestions"></datalist><div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="productSearch" name="catalog-query" list="productSuggestions" autocomplete="off" class="trn-placeholder" data-ar-placeholder="ابحث باسم المنتج..." data-tr-placeholder="Ürün ara..." placeholder="ابحث باسم المنتج..."></div>
    <div class="categories" id="categories"></div>
   </div>
   <div class="shop-guidance"><i class="fa-solid fa-circle-info"></i><span class="trn" data-ar="اضغط على أي منتج لتفتح التفاصيل والتخصيص، وبعدها ثبّت الطلب من صفحة المنتج." data-tr="Detayları ve kişiselleştirmeyi görmek için ürüne dokun; siparişi ürün sayfasından tamamla.">اضغط على أي منتج لتفتح التفاصيل والتخصيص، وبعدها ثبّت الطلب من صفحة المنتج.</span></div>
@@ -1237,7 +1237,17 @@ function applyLanguage(l){
 }
 document.querySelectorAll('.lang-btn').forEach(b=>b.addEventListener('click',()=>applyLanguage(b.dataset.lang)));
 $('productSearch').value=state.search;
-$('productSearch').addEventListener('input',e=>{state.search=e.target.value.trim();renderSearchSuggestions();renderProducts()});
+$('productSearch').addEventListener('input',event=>{
+ const search=event.currentTarget;
+ const query=search.value.trim();
+ if(document.activeElement!==search&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query)){
+  search.value=state.search;
+  return;
+ }
+ state.search=query;
+ renderSearchSuggestions();
+ renderProducts();
+});
 $('cartFab').addEventListener('click',()=>openModal(cartModal));
 $('navCart').addEventListener('click',()=>openModal(cartModal));
 $('cartClose').addEventListener('click',()=>closeModal(cartModal));
