@@ -656,6 +656,7 @@ img{max-width:100%}
 <script src="/assets/product-design.js?v=20261008-designer1" defer></script>
 <script src="/assets/catalog-content.js?v=20261017-audit1"></script><script src="/assets/customer-auth.js?v=20261017-audit1"></script><script src="/assets/password-recovery.js?v=20261017-audit1"></script>
 <script src="/assets/tr-location-data.js"></script>
+<script src="/assets/og-ar-redesign/recipients.js?v=1" defer></script>
 <script src="/assets/og-ar-redesign/cart-coupons.js?v=12"></script>
 <script>
 (()=>{
@@ -914,6 +915,7 @@ async function loadMemberNotifications(){
  }
 }
 function renderAccount(){
+ window.OGRecipients?.sync(Boolean(state.customer));
  window.OGInfluencers?.syncAccount(state.customer);
  const logged=Boolean(state.customer);
  $('accountGuestView').hidden=logged;
