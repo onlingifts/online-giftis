@@ -1182,7 +1182,9 @@ async function checkout(){
  try{
   const token=window.OGCustomerAuth?await OGCustomerAuth.getAccessToken():null;
   const headers=token?{Authorization:'Bearer '+token}:undefined;
-  const r=await fetch(API+'/api/store/orders',{method:'POST',body:form,headers}),d=await r.json();
+  const arabicCheckout=lang()==='ar'&&!location.pathname.startsWith('/tr/');
+  const checkoutPath=arabicCheckout?'/api/store/ar/orders':'/api/store/orders';
+  const r=await fetch(API+checkoutPath,{method:'POST',body:form,headers}),d=await r.json();
   if(!r.ok&&d.error==='loyalty_discount_changed'){
    await loadCustomerAccount();
    throw new Error('تغيّر خصم العميل الدائم. راجع الإجمالي قبل تثبيت الطلب.');
