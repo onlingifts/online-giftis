@@ -10,9 +10,11 @@ test('actual Arabic checkout asks guests to sign in, preserves cart/recipient an
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.hostname==='fixture.test'&&url.pathname==='/products/'){
-    const html=readFileSync('products/index.html','utf8').replace(/<script\b[^>]*\bsrc=[^>]*>[\s\S]*?<\/script>/gi,'');
+    const keep=['boutique-presentation.js','responsive-images.js','tr-location-data.js'];
+    const html=readFileSync('products/index.html','utf8').replace(/<script\b[^>]*\bsrc=[^>]*>[\s\S]*?<\/script>/gi,tag=>keep.some(file=>tag.includes('/assets/'+file))?tag:'');
     await route.fulfill({contentType:'text/html',body:html});return;
    }
+   if(url.hostname==='fixture.test'&&url.pathname.startsWith('/assets/')){await route.fulfill({contentType:'application/javascript',body:readFileSync(url.pathname.slice(1),'utf8')});return;}
    if(url.hostname==='api.onlinegiftis.com'){
     let data={};
     if(url.pathname.endsWith('/config'))data={config:{deliveryFee:100,codFee:0,maxCodCollection:10000,freeDelivery:false,bankConfigured:false}};
