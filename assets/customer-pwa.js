@@ -92,6 +92,6 @@ else onReady();
  const lang=new URLSearchParams(location.search).get('lang');
  if(document.documentElement.lang!=='ar'||['tr','en'].includes(lang)||/^\/(tr|en|admin)(\/|$)/.test(location.pathname)) return;
  const script=document.createElement('script');
- script.src=location.pathname==='/'?'/assets/og-ar-redesign/storefront.js?v=20261210-banner':'/assets/og-ar-redesign/storefront.js';
+ script.src=location.pathname==='/'?'/assets/og-ar-redesign/storefront.js?v=20261210-banner':location.pathname==='/products/'?'/assets/og-ar-redesign/storefront.js?v=20261211-coupon-currency':'/assets/og-ar-redesign/storefront.js';
  document.head.append(script);
 })();
