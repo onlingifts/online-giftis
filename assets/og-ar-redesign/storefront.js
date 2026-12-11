@@ -79,18 +79,19 @@
   const supported=new Set(Object.values(markets));
   let rates={TRY:1};
   let selected='TRY';
-  const priceSelector='.pink-product-price,.product-price,#livePrice,.compare-price,.og-old-price';
+  const priceSelector='.pink-product-price,.product-price,#livePrice,.compare-price,.og-old-price,#memberDiscountAmount[data-store-coupon]';
   const rawPrices=new WeakMap();
   function renderPrices() {
     for(const el of document.querySelectorAll(priceSelector)) {
       for(const node of el.childNodes) {
         if (node.nodeType!==Node.TEXT_NODE) continue;
-        const match=node.data.trim().match(/^([\d.]+(?:,\d+)?)\s*₺$/);
+        const match=node.data.trim().match(/^(-?[\d.]+(?:,\d+)?)\s*₺$/);
         if(match) rawPrices.set(node,{text:node.data,value:Number(match[1].replaceAll('.','').replace(',','.'))});
         const original=rawPrices.get(node);
         if(!original || !Number.isFinite(original.value)) continue;
         const value=selected==='TRY' ? original.text : '≈ '+new Intl.NumberFormat('ar',{style:'currency',currency:selected}).format(original.value*rates[selected]);
-        if(node.data!==value) node.data=value;
+        const display=selected!=='TRY'&&el.hasAttribute('data-store-coupon') ? original.text+' ('+value+')' : value;
+        if(node.data!==display) node.data=display;
       }
     }
   }
