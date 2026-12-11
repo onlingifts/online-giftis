@@ -138,12 +138,16 @@
   const info=document.querySelector('.info');
   if(info&&!info.querySelector('.boutique-accordion')){
    const host=document.createElement('div');
-   host.innerHTML='<details class="boutique-accordion"><summary>'+txt('معلومات التوصيل','Teslimat bilgileri')+'</summary><p>'+txt('اختر الولاية والمنطقة في السلة لتظهر أجرة التوصيل والإجمالي قبل تثبيت الطلب.','Siparişi onaylamadan önce sepetten il ve ilçeyi seçerek teslimat ücretini ve toplamı görebilirsin.')+'</p></details><details class="boutique-accordion"><summary>'+txt('الاستبدال والاسترجاع','Değişim ve iade')+'</summary><p>'+txt('تواصل مع خدمة العملاء لمعرفة شروط الاستبدال والاسترجاع للمنتج قبل الطلب.','Sipariş öncesinde bu ürünün değişim ve iade koşulları için müşteri hizmetlerine ulaşabilirsin.')+' <a href="'+WA+'">WhatsApp</a></p></details><details class="boutique-accordion"><summary>'+txt('تقييمات العملاء','Müşteri yorumları')+'</summary><p><a href="https://g.page/r/CRAfNQ9SrlvSEAE/review" target="_blank" rel="noopener">'+txt('اطّلع على تقييمات المتجر على Google','Google mağaza yorumlarını gör')+'</a></p></details>';
+   host.innerHTML='<details class="boutique-accordion"><summary>'+txt('معلومات التوصيل','Teslimat bilgileri')+'</summary><p>'+txt('اختر الولاية والمنطقة في السلة لتظهر أجرة التوصيل والإجمالي قبل تثبيت الطلب.','Siparişi onaylamadan önce sepetten il ve ilçeyi seçerek teslimat ücretini ve toplamı görebilirsin.')+'</p></details><details class="boutique-accordion"><summary>'+txt('الاستبدال والاسترجاع','Değişim ve iade')+'</summary><p>'+txt('تواصل مع خدمة العملاء لمعرفة شروط الاستبدال والاسترجاع للمنتج قبل الطلب.','Sipariş öncesinde bu ürünün değişim ve iade koşulları için müşteri hizmetlerine ulaşabilirsin.')+' <a href="'+WA+'">WhatsApp</a></p></details><details class="boutique-accordion"><summary>'+txt('تقييم المتجر على Google','Müşteri yorumları')+'</summary><p><a href="https://g.page/r/CRAfNQ9SrlvSEAE/review" target="_blank" rel="noopener">'+txt('اطّلع على تقييمات المتجر على Google','Google mağaza yorumlarını gör')+'</a></p></details>';
    info.append(host);
   }
  }
  function setProduct(p){
   product=p;
+  if(currentLang==='ar'&&!document.getElementById('og-review-loader')){
+   const reviews=()=>{const script=document.createElement('script');script.id='og-review-loader';script.src='/assets/og-ar-redesign/product-reviews.js?v=1';document.body.appendChild(script)};
+   if(window.OGCustomerAuth)reviews();else{const auth=document.createElement('script');auth.src='/assets/customer-auth.js?v=20261017-audit1';auth.onload=reviews;auth.onerror=reviews;document.body.appendChild(auth);}
+  }
   // Keep the existing Product node in sync when live price/stock changes.
   document.querySelectorAll('script[type="application/ld+json"]').forEach(node=>{
    let value;try{value=JSON.parse(node.textContent)}catch{return}
