@@ -1203,7 +1203,18 @@ async function checkout(){
  finally{state.submitting=false;renderPayment()}
 }
 function openModal(el){el.classList.add('open');el.setAttribute('aria-hidden','false');document.body.classList.add('modal-open')}
-function closeModal(el){el.classList.remove('open');el.setAttribute('aria-hidden','true');if(!document.querySelector('.modal-backdrop.open'))document.body.classList.remove('modal-open')}
+function closeModal(el){
+ el.classList.remove('open');
+ el.setAttribute('aria-hidden','true');
+ if(!document.querySelector('.modal-backdrop.open'))document.body.classList.remove('modal-open');
+ if(el===cartModal){
+  const url=new URL(location.href);
+  if(url.searchParams.get('cart')==='1'){
+   url.searchParams.delete('cart');
+   history.replaceState(history.state,'',url);
+  }
+ }
+}
 function applyLanguage(l){
  document.documentElement.lang=l;document.documentElement.dir=l==='tr'?'ltr':'rtl';
  const pageUrl=new URL(location.href);pageUrl.pathname=l==='tr'?'/tr/products/':'/products/';pageUrl.searchParams.delete('lang');history.replaceState({},'',pageUrl);
