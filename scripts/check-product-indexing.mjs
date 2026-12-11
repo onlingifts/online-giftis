@@ -8,15 +8,15 @@ import {runInNewContext} from 'node:vm';
 
 const source=readFileSync('assets/product-page.js','utf8');
 async function load(url,{dataset={productId:'0'},products=[{id:179,storefront:{nameTr:'Hediye',descriptionTr:'Özel hediye'}}],failed=false,saved='ar',nativeExists=true}={}) {
- const location=new URL(url), redirects=[],metas=[],errors=[];
+ const location=new URL(url), redirects=[],metas=[],errors=[],scripts=[];
  location.replace=target=>redirects.push(target);
- const document={body:{dataset},documentElement:{},head:{append:el=>metas.push(el)},
+ const document={body:{dataset,appendChild:el=>{scripts.push(el.src);el.onload?.();}},documentElement:{},head:{append:el=>metas.push(el)},
   querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>({})};
  runInNewContext(source,{document,location,URL,URLSearchParams,AbortSignal,
   localStorage:{getItem:()=>saved,setItem:()=>{}},window:{},console:{error:e=>errors.push(e)},
   fetch:async (url,options)=>{if(options?.method==='HEAD')return {ok:nativeExists};if(failed)throw Error('offline');return {ok:true,json:async()=>url.includes('categories')?{categories:[]}:{products}};}});
  await new Promise(resolve=>setImmediate(resolve));
- return {redirects,metas,errors,document};
+ return {redirects,metas,errors,scripts,document};
 }
 test('legacy product aliases load the native HTML and preserve purchase intent',async()=>{
  for(const path of ['/product.html','/products/detail/']){
@@ -35,6 +35,7 @@ test('language query goes to the matching native document, independent of saved 
 test('native Arabic URL never follows a saved Turkish preference',async()=>{
  const result=await load('https://onlinegiftis.com/products/179/',{dataset:{productId:'179'},saved:'tr'});
  assert.deepEqual(result.redirects,[]);assert.deepEqual(result.errors,[]);assert.equal(result.document.documentElement.lang,'ar');
+ assert.deepEqual(result.scripts,['/assets/customer-auth.js?v=20261017-audit1','/assets/og-ar-redesign/product-reviews.js?v=1','/assets/og-ar-redesign/restock.js?v=1']);
 });
 test('new products keep their working fallback until the generated document is published',async()=>{
  const result=await load('https://onlinegiftis.com/product.html?id=179',{nativeExists:false});
