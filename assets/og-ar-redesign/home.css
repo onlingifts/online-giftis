@@ -48,3 +48,25 @@ html[lang="ar"] body.og-red-home .boutique-hero .og-art-banner .boutique-hero-co
   clip-path:inset(50%);
   white-space:nowrap;
 }
+
+/* Keep the fallback navigation until the shared storefront is ready. */
+html[lang="ar"].og-store-ready .pink-bottom-nav { display: none !important; }
+html[lang="ar"].og-store-ready .og-store-actions a:is(
+  [href="/products/?account=1"],
+  [href="/products/?favorites=1"],
+  [href="/products/?cart=1"]
+)::before {
+  display: inline-block;
+  margin-inline-end: 0.3em;
+  font: var(--fa-font-solid);
+  line-height: 1;
+}
+html[lang="ar"].og-store-ready .og-store-actions a[href="/products/?account=1"]::before {
+  content: "\f007" / "";
+}
+html[lang="ar"].og-store-ready .og-store-actions a[href="/products/?favorites=1"]::before {
+  content: "\f004" / "";
+}
+html[lang="ar"].og-store-ready .og-store-actions a[href="/products/?cart=1"]::before {
+  content: "\f07a" / "";
+}
