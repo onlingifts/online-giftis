@@ -56,12 +56,14 @@
   let swipeX=null,swipeY=null,suppressClick=false;
   const onTouchStart=e=>{if(e.touches.length!==1)return;swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;stop();};
   const onTouchEnd=e=>{if(swipeX===null||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;swipeX=swipeY=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){suppressClick=true;show(active+(dx<0?1:-1));setTimeout(()=>{suppressClick=false},400);}else schedule();};
+  const onTouchCancel=()=>{swipeX=swipeY=null;schedule();};
   const onSlideClick=e=>{if(suppressClick&&e.target.closest('.hero-slide')){e.preventDefault();e.stopPropagation();suppressClick=false;}};
   hero.addEventListener('touchstart',onTouchStart,{passive:true});hero.addEventListener('touchend',onTouchEnd,{passive:true});
+  hero.addEventListener('touchcancel',onTouchCancel,{passive:true});
   hero.addEventListener('click',onSlideClick,true);
   hero.onmouseenter=()=>{hovered=true;stop();};hero.onmouseleave=()=>{hovered=false;schedule();};hero.onfocusin=()=>{focused=true;stop();};hero.onfocusout=event=>{if(!hero.contains(event.relatedTarget)){focused=false;schedule();}};
   const visibility=()=>schedule(),motion=()=>schedule();document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',motion);pause.textContent=manualPaused?'▶':'Ⅱ';show(0);
-  destroy=()=>{stop();document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',motion);hero.removeEventListener('touchstart',onTouchStart);hero.removeEventListener('touchend',onTouchEnd);hero.removeEventListener('click',onSlideClick,true);hero.onmouseenter=hero.onmouseleave=hero.onfocusin=hero.onfocusout=null;};
+  destroy=()=>{stop();document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',motion);hero.removeEventListener('touchstart',onTouchStart);hero.removeEventListener('touchend',onTouchEnd);hero.removeEventListener('touchcancel',onTouchCancel);hero.removeEventListener('click',onSlideClick,true);hero.onmouseenter=hero.onmouseleave=hero.onfocusin=hero.onfocusout=null;};
  }
  window.OGHomeBanners={library,picks,heroRows,mountHero};
 })();
