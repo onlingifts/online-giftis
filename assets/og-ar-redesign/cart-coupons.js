@@ -61,6 +61,7 @@
   let checkout;
   let input;
   let cartStatus;
+  let discountAmount;
   let busyLink = false;
   let currentOrder;
   let manualEntry = false;
@@ -152,6 +153,7 @@
   }
   function renderStatus() {
     if (!cartStatus) return;
+    discountAmount?.toggleAttribute('data-store-coupon', Boolean(quote?.storeCoupon && !checkout.wheelSelected()));
     cartStatus.textContent = !code ? '' : checkout.wheelSelected()
       ? tr('جائزة العجلة مختارة حالياً. أزلها لاستخدام الكوبون.', 'Çark ödülü seçili. Kodu kullanmak için ödülü kaldırın.')
       : pending ? tr('جاري التحقق من الخصم…', 'İndirim kontrol ediliyor…')
@@ -178,6 +180,7 @@
     input = host.querySelector('input');
     input.value = code;
     cartStatus = host.querySelector('[role="status"]');
+    discountAmount = document.getElementById('memberDiscountAmount');
     const apply = () => {
       if (!input.reportValidity()) return;
       selectCode(input.value, true);
