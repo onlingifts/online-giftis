@@ -15,7 +15,7 @@
     isDefault=managed?meta['bannerSource'+suffix]==='default':window.OGBoutique?!window.OGBoutique.savedAsset({...meta,key:'home'}):!asset;
     if(!managed&&isDefault&&!meta.configured)asset='/assets/boutique-hero-desktop.webp';
    }else{asset=window.OGBoutique?.campaign(meta).asset;}
-   if(slide.source==='home'){asset='/assets/og-ar-redesign/hero-main.jpg';isDefault=true;}
+   if(slide.source==='home'&&isDefault)asset='/assets/og-ar-redesign/hero-main.jpg';
    if(!asset)return null;return {...item,source:slide.source,asset:asset.startsWith('/assets/')?asset:new URL(asset,'https://api.onlinegiftis.com').href,isDefault};
   }).filter(Boolean);
   return rows;
