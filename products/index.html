@@ -658,6 +658,7 @@ img{max-width:100%}
 <script src="/assets/tr-location-data.js"></script>
 <script src="/assets/og-ar-redesign/recipients.js?v=1" defer></script>
 <script src="/assets/og-ar-redesign/customer-orders.js?v=1" defer></script>
+<script src="/assets/og-ar-redesign/customer-profile.js?v=1" defer></script>
 <script src="/assets/og-ar-redesign/cart-coupons.js?v=12"></script>
 <script>
 (()=>{
@@ -918,6 +919,7 @@ async function loadMemberNotifications(){
 function renderAccount(){
  window.OGRecipients?.sync(Boolean(state.customer));
  window.OGCustomerOrders?.sync(Boolean(state.customer));
+ window.OGCustomerProfile?.sync(state.customer);
  window.OGInfluencers?.syncAccount(state.customer);
  const logged=Boolean(state.customer);
  $('accountGuestView').hidden=logged;
@@ -965,7 +967,8 @@ async function loadCustomerAccount(){
    throw new Error(d.error||'account')
   }
   state.customer=d.customer||null;state.benefits=d.benefits||null;renderAccount();
-  if(state.customer)await loadMemberNotifications()
+  if(state.customer)await loadMemberNotifications();
+  if(state.customer&&resumeCartAfterLogin){resumeCartAfterLogin=false;closeModal(accountModal);openModal(cartModal);}
  }catch{
   state.customer=null;state.benefits=null;renderAccount()
  }
@@ -1152,12 +1155,15 @@ window.addEventListener('pageshow',event=>{if(event.persisted)refreshCategorySet
 function checkoutError(message){
  const result=$('checkoutResult');result.className='checkout-result show err';result.textContent=message
 }
+let resumeCartAfterLogin=false;
 async function checkout(){
  const result=$('checkoutResult');result.className='checkout-result';result.textContent='';
  if(state.submitting)return;
  if(!state.catalogLoaded){checkoutError(txt('انتظر تحميل المنتجات قبل تثبيت الطلب.','Sipariş vermeden önce ürünlerin yüklenmesini bekleyin.'));return}
  if(!state.configLoaded){checkoutError(txt('تعذر تحميل أجرة التوصيل. حدّث الصفحة وحاول مجدداً.','Teslimat ücreti yüklenemedi. Sayfayı yenileyip tekrar deneyin.'));return}
  if(!state.cart.length)return;
+ if(lang()==='ar'&&!state.customer){resumeCartAfterLogin=true;closeModal(cartModal);openModal(accountModal);accountMessage('سجّل الدخول أو أنشئ حساباً لإكمال الطلب. ستبقى السلة وبيانات المستلم محفوظة.');return;}
+ if(lang()==='ar'&&state.customer?.blocked){checkoutError('حسابك موقوف عن إنشاء الطلبات. تواصل مع خدمة العملاء.');return;}
  const required=['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress'];
  if(required.some(id=>!$(id).value.trim())){checkoutError(txt('رجاءً عبّي الاسم ورقم الهاتف والولاية والمنطقة والعنوان الكامل.','Lütfen ad soyad, telefon, il, ilçe ve açık adres alanlarını doldurun.'));return}
  for(const x of state.cart){
