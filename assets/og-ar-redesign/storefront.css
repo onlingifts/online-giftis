@@ -101,3 +101,28 @@ html[lang=ar] body.og-red-home .boutique-hero .pink-hero-link picture img { disp
 @media (min-width: 761px) {
   .og-hero-mobile-backdrop { display:none; }
 }
+
+.og-store-bottom button {
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: clamp(10px, 3vw, 14px);
+  font-weight: 700;
+  min-height: 46px;
+  cursor: pointer;
+}
+#ogMobileCategoryDialog {
+  width: min(92%, 420px);
+  max-height: 85vh;
+  padding: 16px;
+  border: 1px solid #eadbd2;
+  border-radius: 16px;
+  background: #fffaf5;
+  color: #520d16;
+}
+#ogMobileCategoryDialog::backdrop { background: #2d1018a6; }
+#ogMobileCategoryDialog form { display: flex; justify-content: space-between; align-items: center; }
+#ogMobileCategoryDialog button { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: inherit; font-size: 24px; cursor: pointer; }
+#ogMobileCategoryDialog nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+#ogMobileCategoryDialog a { display: grid; place-items: center; min-height: 44px; padding: 6px; border: 1px solid #eadbd2; border-radius: 8px; background: #fff; color: inherit; text-align: center; text-decoration: none; font-weight: 700; }
