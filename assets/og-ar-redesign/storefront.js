@@ -31,7 +31,7 @@
   const legacy = document.querySelector('body > header, header.pink-header, header.header, header.nav');
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = '/assets/og-ar-redesign/storefront.css?v=20261210-banner';
+  style.href = '/assets/og-ar-redesign/storefront.css?v=20261212-mobile-categories';
   style.addEventListener('load', () => {
     legacy?.classList.add('og-store-legacy');
     document.body.prepend(header);
@@ -43,7 +43,19 @@
   const bottom = document.createElement('nav');
   bottom.className = 'og-store-bottom';
   bottom.setAttribute('aria-label','التنقل على الهاتف');
-  bottom.innerHTML = '<a href="/">الرئيسية</a><a href="#ogStoreCategories">الأقسام</a>' + favorites + cart + account;
+  bottom.innerHTML = '<a href="/">الرئيسية</a><button type="button" aria-haspopup="dialog" aria-controls="ogMobileCategoryDialog">الأقسام</button>' + favorites + cart + account;
+  const categoryButton = bottom.querySelector('button');
+  const categoryDialog = document.createElement('dialog');
+  categoryDialog.id = 'ogMobileCategoryDialog';
+  categoryDialog.setAttribute('aria-label', 'الأقسام');
+  categoryDialog.innerHTML = '<form method="dialog"><strong>الأقسام</strong><button autofocus aria-label="إغلاق الأقسام">×</button></form>' +
+    '<nav aria-label="تصنيفات المتجر"><a href="/products/">كل المنتجات</a>' + categoryLinks + '</nav>';
+  categoryButton.addEventListener('click', () => {
+    const drawer = document.getElementById('homeCategoryDrawer');
+    const dialog = drawer || categoryDialog;
+    if (!dialog.isConnected) document.body.append(dialog);
+    if (!dialog.open) dialog.showModal();
+  });
   function routeAction(event) {
     const action = event.target.closest('[data-og-action]');
     const button = action && document.getElementById(action.dataset.ogAction);
