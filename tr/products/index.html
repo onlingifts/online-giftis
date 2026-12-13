@@ -659,7 +659,7 @@ html[lang=ar] #cartModal .checkout-result.err{background:#fff1f2;color:#861528;b
 <script src="/assets/tr-location-data.js"></script>
 <script src="/assets/og-ar-redesign/recipients.js?v=1" defer></script>
 <script src="/assets/og-ar-redesign/customer-orders.js?v=1" defer></script>
-<script src="/assets/og-ar-redesign/cart-coupons.js?v=13"></script>
+<script src="/assets/og-ar-redesign/cart-coupons.js?v=12"></script>
 <script>
 (()=>{
 const API='https://api.onlinegiftis.com';
@@ -674,32 +674,9 @@ function refreshLocationLabels(){
  if(city?.options[0])city.options[0].textContent=txt('اختر الولاية','İl seçiniz');
  if(district?.options[0])district.options[0].textContent=txt('اختر المنطقة','İlçe seçiniz');
 }
-let pendingCheckout=false;
-try{
- const resume=Number(sessionStorage.getItem('ogResumeCheckout'));
- sessionStorage.removeItem('ogResumeCheckout');
- pendingCheckout=resume>Date.now()&&new URLSearchParams(location.search).has('account');
-}catch{}
-function requestLogin(){
- pendingCheckout=true;
- closeModal($('cartModal'));openModal($('accountModal'));
- accountMessage('سجّل الدخول أو أنشئ حساباً لمتابعة طلبك');
-}
-function orderNotes(){
- const message=$('ogGift')?.value.trim();
- return [$('checkoutNotes').value.trim(),message?'رسالة الإهداء: '+message:'',$('ogHide')?.checked?'يرجى إخفاء اسم المرسل عن المستلم إن أمكن':''].filter(Boolean).join('\n');
-}
 function initLocationSelectors(){
  const city=$('checkoutCity'),district=$('checkoutDistrict'),data=window.OG_TR_LOCATIONS||{};
- if(!city||!district)return;
- if(Object.keys(data).length!==81){
-  const retry=document.createElement('button');retry.type='button';retry.textContent='تعذر تحميل الولايات، أعد المحاولة';
-  city.after(retry);retry.onclick=()=>{
-   retry.disabled=true;retry.textContent='جارٍ التحميل…';
-   const script=document.createElement('script');script.src='/assets/tr-location-data.js?retry='+Date.now();
-   script.onload=script.onerror=()=>{retry.remove();initLocationSelectors()};document.head.append(script);
-  };return;
- }
+ if(!city||!district||!Object.keys(data).length)return;
  const names=Object.keys(data).sort((a,b)=>a.localeCompare(b,'tr'));
  city.innerHTML='<option value=""></option>'+names.map(n=>'<option value="'+n+'">'+n+'</option>').join('');
  const fillDistricts=(keep=false)=>{
@@ -756,7 +733,7 @@ function hydrateItem(x,p){
  const flags=productFlags(p);
  return {...x,name:productName(p),price:p.price,stock:p.stockQuantity,quantity:Math.max(1,Math.min(Number(x.quantity||1),p.stockQuantity)),customizationText:String(x.customizationText||''),...flags};
 }
-function saveCart(){try{localStorage.setItem('og_cart_v1',JSON.stringify(state.cart));window.dispatchEvent(new Event('og-cart-change'));localStorage.setItem('og_gift_wrapping_v1',state.giftWrappingType)}catch{}}
+function saveCart(){try{localStorage.setItem('og_cart_v1',JSON.stringify(state.cart));localStorage.setItem('og_gift_wrapping_v1',state.giftWrappingType)}catch{}}
 function restoreCart(){try{const c=JSON.parse(localStorage.getItem('og_cart_v1')||'[]');if(Array.isArray(c))state.cart=c;const wrapping=localStorage.getItem('og_gift_wrapping_v1');if(['none','paper','vip'].includes(wrapping))state.giftWrappingType=wrapping}catch{}}
 function favoriteIds(){try{return new Set((JSON.parse(localStorage.getItem('og_favorites_v1')||'[]')||[]).map(String))}catch{return new Set()}}
 function saveFavoriteIds(set){try{localStorage.setItem('og_favorites_v1',JSON.stringify([...set]))}catch{}}
@@ -773,24 +750,13 @@ function renderSearchSuggestions(){
 function categoryParent(key){
  return lang()==='ar'?state.categoryMeta[key]?.parentKey:null;
 }
-
-const bestseller=p=>p.storefront?.isBestseller||categoryList(p).includes('cat_cd93d32f-d427-4542-aad7-f1958012c278');
 function visibleProducts(){
  const maxPrice=Number(new URLSearchParams(location.search).get('maxPrice'));
  const q=searchText(state.search),fav=favoriteIds();
- const params=new URLSearchParams(location.search),sort=params.get('sort'),audience=params.get('for');
  return state.products.filter(p=>{
   if(maxPrice>0&&!(Number(p.price)>0&&Number(p.price)<=maxPrice))return false;
   const hay=searchText(productName(p)+' '+productDescription(p)+' '+String(p.storefront?.searchTerms||'')+' '+String(p.storefront?.searchSynonyms||'')+' '+categoryList(p).join(' '));
-  if(params.has('available')&&!p.orderable)return false;
-  if(audience==='him'&&!/رجالي|للرجل|للرجال|للزوج(?!ة)|للأب|للأخ|شبابي/.test(hay))return false;
-  if(audience==='her'&&!/نسائي|للسيدات|للبنات|للمرأة|للعروس|للزوجة|قلادة|عقد نسائ/.test(hay))return false;
-  return (!q||hay.includes(q))&&(state.category==='all'||categoryList(p).some(key=>key===state.category||categoryParent(key)===state.category))&&(!state.favoritesOnly||fav.has(String(p.id)))&&(!state.saleOnly||isSale(p))&&(!state.bestsellersOnly||bestseller(p))
- }).sort((a,b)=>{
-  if(sort==='popular')return Number(Boolean(bestseller(b)))-Number(Boolean(bestseller(a)));
-  if(sort==='new')return Number(b.storefront?.isNew===true)-Number(a.storefront?.isNew===true)||Number(b.id)-Number(a.id);
-  if(sort==='low'||sort==='high')return (a.price==null)-(b.price==null)||(a.price-b.price)*(sort==='low'?1:-1);
-  return 0;
+  return (!q||hay.includes(q))&&(state.category==='all'||categoryList(p).some(key=>key===state.category||categoryParent(key)===state.category))&&(!state.favoritesOnly||fav.has(String(p.id)))&&(!state.saleOnly||isSale(p))&&(!state.bestsellersOnly||Boolean(p.storefront?.isBestseller))
  })
 }
 const categoryCampaigns={
@@ -856,7 +822,6 @@ function renderCategories(){
 }
 function renderProducts(){
  const list=visibleProducts(),fav=favoriteIds();
- if($('ogResults'))$('ogResults').textContent=list.length+' منتج';
  if(!list.length){grid.innerHTML='<div class="products-state"><div class="empty-icon"><i class="fa-'+(state.favoritesOnly?'solid fa-heart':'solid fa-box-open')+'"></i></div>'+ (state.bestsellersOnly?txt('لا توجد منتجات موسومة بالأكثر طلباً حالياً.','Şu anda çok satan olarak işaretlenmiş ürün yok.'):state.saleOnly?txt('لا توجد منتجات مخفّضة متاحة حالياً.','Şu anda indirimli ürün bulunmuyor.'):state.favoritesOnly?txt('لا توجد منتجات في المفضلة بعد.','Henüz favori ürünün yok'):txt('لم نعثر على منتجات مطابقة.','Eşleşen ürün bulunamadı'))+'</div>';return}
  grid.innerHTML=list.map(p=>{
   const name=OGBoutique.shortName(p),description=productDescription(p);
@@ -871,12 +836,10 @@ function renderProducts(){
    (image?'<img '+OGImages.product(p,'(max-width: 760px) calc((100vw - 66px) / 2), (max-width: 1100px) 30vw, 260px')+' alt="'+esc(name)+'" loading="lazy" decoding="async">':'<div class="products-state" style="border:0;height:100%;display:grid;place-items:center">'+txt('بدون صورة','Görsel yok')+'</div>')+
    '<div class="badges">'+(p.storefront?.isBestseller?'<span class="badge hot">'+txt('الأكثر طلباً','Çok satan')+'</span>':p.storefront?.isNew?'<span class="badge hot">'+txt('جديد','Yeni')+'</span>':p.isFeatured?'<span class="badge hot">'+txt('مميز','Öne çıkan')+'</span>':'')+(p.stockQuantity>0?'<span class="badge stock">'+txt('متوفر','Stokta')+'</span>':'')+(isDiscounted?'<span class="badge hot">'+txt('خصم','İndirim')+' '+discountPct+'%</span>':'')+extraBadges+'</div></div>'+ 
    '<div class="product-body"><div class="product-category">'+esc(cats.slice(0,2).map(categoryLabel).join(' • ')||txt('هدايا','Hediye'))+'</div><div class="product-name">'+esc(name)+'</div><div class="product-desc">'+esc(description)+'</div>'+
-   (OGBoutique.rating(p)||'')+'<div class="product-bottom"><div class="product-price">'+(oldPrice?'<del class="og-old-price">'+oldPrice+'</del>':'')+price+'</div><div class="product-actions"><span class="open-product"><i class="fa-solid fa-cart-shopping"></i>'+txt('عرض المنتج','Ürünü görüntüle')+'</span></div></div></div></article></a><button type="button" class="boutique-add" data-add-product="'+p.id+'" aria-label="'+txt('إضافة للسلة: ','Sepete ekle: ')+esc(name)+'" '+(p.orderable?'':'disabled')+'><i class="fa-solid fa-cart-shopping"></i> '+(!p.orderable?unavailableLabel(p):flags.requiresCustomizationText||flags.requiresCustomizationImage||flags.requiresDesignInput?'خصّص هديتك':txt('أضف إلى السلة','Sepete ekle'))+'</button></div>'
+   (OGBoutique.rating(p)||'')+'<div class="product-bottom"><div class="product-price">'+(oldPrice?'<del class="og-old-price">'+oldPrice+'</del>':'')+price+'</div><div class="product-actions"><span class="open-product"><i class="fa-solid fa-cart-shopping"></i>'+txt('عرض المنتج','Ürünü görüntüle')+'</span></div></div></div></article></a><button type="button" class="boutique-add" data-add-product="'+p.id+'" aria-label="'+txt('إضافة للسلة: ','Sepete ekle: ')+esc(name)+'" '+(p.orderable?'':'disabled')+'><i class="fa-solid fa-cart-shopping"></i> '+txt('أضف إلى السلة','Sepete ekle')+'</button></div>'
  }).join('');
  grid.querySelectorAll('[data-add-product]').forEach(button=>button.addEventListener('click',()=>{
   const p=state.products.find(p=>Number(p.id)===Number(button.dataset.addProduct));if(!p?.orderable)return;
-  const flags=productFlags(p);
-  if(flags.requiresCustomizationText||flags.requiresCustomizationImage||flags.requiresDesignInput){location.assign(productHref(p));return;}
   const existing=state.cart.find(x=>Number(x.productId)===Number(p.id));if(existing&&existing.quantity>=p.stockQuantity){button.textContent=txt('الحد الأقصى','Stok sınırı');return;}
   if(existing)existing.quantity++;else state.cart.push(hydrateItem({productId:p.id,quantity:1},p));saveCart();renderCart();openModal(cartModal);
  }));
@@ -958,11 +921,6 @@ function renderAccount(){
  window.OGCustomerOrders?.sync(Boolean(state.customer));
  window.OGInfluencers?.syncAccount(state.customer);
  const logged=Boolean(state.customer);
- if(logged&&pendingCheckout){pendingCheckout=false;closeModal(accountModal);openModal(cartModal);const advance=()=>setTimeout(()=>$('checkoutNext')?.click(),0);if(state.catalogLoaded)advance();else window.addEventListener('og-catalog-ready',advance,{once:true})}
- if(!logged){
-  $('ogReceipt')?.replaceChildren();$('ogPreview')?.replaceChildren();
-  if($('orderSuccessModal').classList.contains('open'))closeModal($('orderSuccessModal'));
- }
  $('accountGuestView').hidden=logged;
  $('accountMemberView').hidden=!logged;
  const btn=$('customerAccountBtn');
@@ -1047,7 +1005,7 @@ async function initCustomerAccount(){
   return;
  }
  await loadCustomerAccount();
- if(new URLSearchParams(location.search).get('account')==='1'&&!cartModal.classList.contains('open'))openModal(accountModal)
+ if(new URLSearchParams(location.search).get('account')==='1')openModal(accountModal)
 }
 function cartImage(x){
  const p=state.products.find(p=>Number(p.id)===Number(x.productId));
@@ -1132,7 +1090,7 @@ function renderPayment(){
  const hasItems=state.cart.some(item=>Number(item.quantity)>0);
  const deliveryFee=hasItems&&!state.config?.freeDelivery?Math.max(0,Number(state.config?.deliveryFee||0)):0;
  const codFee=hasItems&&state.paymentMethod==='cod'?Number(state.config?.codFee??75):0;
- const wrappingFee=hasItems?Number(state.config?.giftWrappingOptions?.find(x=>x.type===state.giftWrappingType)?.fee??({none:0,paper:90,vip:490}[state.giftWrappingType]||0)):0;
+ const wrappingFee=hasItems?({none:0,paper:90,vip:490}[state.giftWrappingType]||0):0;
  const wrappingSelect=$('giftWrappingType');wrappingSelect.value=state.giftWrappingType;wrappingSelect.disabled=!hasItems||state.submitting;
  $('giftWrappingFeeRow').hidden=wrappingFee<=0;$('giftWrappingFeeAmount').textContent=money(wrappingFee);
  const currentTotal=$('cartCurrentTotal'), currentWrapping=$('cartCurrentWrapping');
@@ -1156,13 +1114,7 @@ async function loadConfig(){
  try{
   const r=await fetch(API+'/api/store/config',{cache:'no-store'}),d=await r.json();
   if(!r.ok||!d.config)throw new Error('delivery_settings_unavailable');
-  state.config=d.config;state.configLoaded=true;
-  if(lang()==='ar'&&Array.isArray(d.config.giftWrappingOptions)){
-   for(const row of d.config.giftWrappingOptions){
-    const option=Array.from($('giftWrappingType').options).find(o=>o.value===row.type);
-    if(option)option.textContent=row.labelAr+' · '+money(row.fee);
-   }
-  }
+  state.config=d.config;state.configLoaded=true
  }catch{state.config=null;state.configLoaded=false}
  renderPayment()
 }
@@ -1188,9 +1140,7 @@ async function loadProducts(){
   }
   state.cart=deduped;saveCart();
   if(window.OGProductDesign)await Promise.all(state.cart.map(async item=>{try{const file=await OGProductDesign.getAttachment(item.productId);if(file&&!state.uploads.has(item.productId))state.uploads.set(item.productId,file)}catch{}}));
-  renderCategories();renderProducts();renderCart();const detail={products:state.products,categories:Object.values(state.categoryMeta)};
-  window.OGJourney.catalog=detail;
-  window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail}))
+  renderCategories();renderProducts();renderCart();window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail:{products:state.products,categories:Object.values(state.categoryMeta)}}))
  }catch{
   grid.innerHTML='<div class="products-state"><div class="empty-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>'+txt('تعذر تحميل المنتجات حالياً. تقدر تطلب مباشرة عبر واتساب.','Ürünler şu anda yüklenemedi. WhatsApp üzerinden sipariş verebilirsiniz.')+'</div>'
  }
@@ -1210,7 +1160,6 @@ async function checkout(){
  if(!state.catalogLoaded){checkoutError(txt('انتظر تحميل المنتجات قبل تثبيت الطلب.','Sipariş vermeden önce ürünlerin yüklenmesini bekleyin.'));return}
  if(!state.configLoaded){checkoutError(txt('تعذر تحميل أجرة التوصيل. حدّث الصفحة وحاول مجدداً.','Teslimat ücreti yüklenemedi. Sayfayı yenileyip tekrar deneyin.'));return}
  if(!state.cart.length)return;
- if(!state.customer){requestLogin();return}
  const required=['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress'];
  if(required.some(id=>!$(id).value.trim())){checkoutError(txt('رجاءً عبّي الاسم ورقم الهاتف والولاية والمنطقة والعنوان الكامل.','Lütfen ad soyad, telefon, il, ilçe ve açık adres alanlarını doldurun.'));return}
  for(const x of state.cart){
@@ -1226,10 +1175,9 @@ async function checkout(){
   items:state.cart.map(x=>({productId:x.productId,quantity:x.quantity,customizationText:String(x.customizationText||'').trim()})),
   customerName:$('checkoutName').value.trim(),customerPhone:$('checkoutPhone').value.trim(),
   city:$('checkoutCity').value.trim(),district:$('checkoutDistrict').value.trim(),
-  address:$('checkoutAddress').value.trim(),notes:orderNotes(),
+  address:$('checkoutAddress').value.trim(),notes:$('checkoutNotes').value.trim(),
   paymentMethod:state.paymentMethod,giftWrappingType:state.giftWrappingType
  };
- if(payload.notes.length>500){checkoutError('اختصر الملاحظات ورسالة الإهداء إلى 500 حرف إجمالاً');return}
  try{Object.assign(payload,window.OGInfluencers?.orderFields(payload)||{});}catch(error){checkoutError(error.message);return;}
  if(state.customer&&lang()==='ar'&&!location.pathname.startsWith('/tr/')&&!payload.storeCouponCode&&!payload.influencerCode)
   payload.loyaltyDiscountAmount=checkoutLoyaltyDiscount(state.cart.reduce((sum,item)=>sum+Number(item.price||0)*item.quantity,0));
@@ -1239,18 +1187,15 @@ async function checkout(){
  const btn=$('checkoutSubmit');state.submitting=true;btn.disabled=true;$('giftWrappingType').disabled=true;
  try{
   const token=window.OGCustomerAuth?await OGCustomerAuth.getAccessToken():null;
-  if(!token){state.customer=null;renderAccount();requestLogin();return}
-  const headers={Authorization:'Bearer '+token};
+  const headers=token?{Authorization:'Bearer '+token}:undefined;
   const arabicCheckout=lang()==='ar'&&!location.pathname.startsWith('/tr/');
   const checkoutPath=arabicCheckout?'/api/store/ar/orders':'/api/store/orders';
   const r=await fetch(API+checkoutPath,{method:'POST',body:form,headers}),d=await r.json();
-  if(r.status===401){state.customer=null;renderAccount();requestLogin();return}
   if(!r.ok&&d.error==='loyalty_discount_changed'){
    await loadCustomerAccount();
    throw new Error('تغيّر خصم العميل الدائم. راجع الإجمالي قبل تثبيت الطلب.');
   }
   if(!r.ok)throw new Error(window.OGInfluencers?.orderError(d.error)||d.error||txt('تعذر تثبيت الطلب','Sipariş oluşturulamadı'));if(d.order?.status==='cancelled')throw new Error(txt('هذا الطلب ملغى؛ أزل الجائزة وأعد اختيارها لبدء طلب جديد.','Bu sipariş iptal edildi; yeni sipariş için ödülü kaldırıp yeniden seç.'));
-  if(!d.order?.orderNumber)throw new Error('تعذّر تأكيد الحفظ. راجع طلباتك قبل إعادة المحاولة.');
   result.className='checkout-result show ok';
   let success=txt('تم تثبيت طلبك بنجاح. رقم الطلب: ','Siparişiniz başarıyla oluşturuldu. Sipariş no: ')+esc(d.order.orderNumber);
   if(Number(d.order.discountAmount||0)>0)success+='<br><strong>'+(String(d.order.discountCode||'').startsWith('WHEEL:')?txt('تم تطبيق خصم العجلة: ','Çark indirimi uygulandı: '):String(d.order.discountCode||'').startsWith('VIP:')?txt('تم تطبيق كوبون خصم: ','İçerik üreticisi kuponu uygulandı: '):txt('تم تطبيق خصم العضوية: ','Üyelik indirimi uygulandı: '))+esc(money(d.order.discountAmount))+'</strong>';
@@ -1266,7 +1211,6 @@ async function checkout(){
   $('orderSuccessClose').textContent=txt('العودة للتسوق','Alışverişe devam et');
   if(Number(d.order.giftWrappingFee)>0){const label=d.order.giftWrappingType==='vip'?txt('تغليف صندوق هدية مع ورد VIP','Çiçekli VIP hediye kutusu'):txt('تغليف ورق هدية','Hediye kâğıdı ile paketleme');$('orderSuccessExtras').textContent+=($('orderSuccessExtras').textContent?' · ':'')+label+': '+money(d.order.giftWrappingFee);}
 
-  try{window.OGJourney?.confirmed(d.order,state.cart,payload)}catch(error){console.error(error)}
   window.OGInfluencers?.consumed();
   closeModal(cartModal);
   openModal($('orderSuccessModal'));
@@ -1280,8 +1224,6 @@ async function checkout(){
 }
 function openModal(el){el.classList.add('open');el.setAttribute('aria-hidden','false');document.body.classList.add('modal-open')}
 function closeModal(el){
- if(el===accountModal)pendingCheckout=false;
- if(el===$('orderSuccessModal'))$('ogReceipt')?.replaceChildren();
  el.classList.remove('open');
  el.setAttribute('aria-hidden','true');
  if(!document.querySelector('.modal-backdrop.open'))document.body.classList.remove('modal-open');
@@ -1308,9 +1250,7 @@ function applyLanguage(l){
  try{localStorage.setItem('og_lang',l)}catch{}
  state.cart=state.cart.map(x=>{const p=state.products.find(p=>p.id===x.productId);return p?{...x,name:productName(p)}:x});saveCart();
  refreshLocationLabels();
- renderCategories();renderProducts();renderCart();const detail={products:state.products,categories:Object.values(state.categoryMeta)};
-  window.OGJourney.catalog=detail;
-  window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail}));renderPayment();renderAccount()
+ renderCategories();renderProducts();renderCart();window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail:{products:state.products,categories:Object.values(state.categoryMeta)}}));renderPayment();renderAccount()
  document.title=l==='tr'?'Tüm ürünler ve kişiye özel hediyeler | Online Giftis':'المنتجات والهدايا المخصصة في تركيا | Online Giftis – أونلاين للهدايا';
  for(const [key,value] of [['title',document.title],['description',document.querySelector('meta[name="description"]').content],['url',location.origin+(l==='tr'?'/tr/products/':'/products/')]]){const tag=document.querySelector('meta[property="og:'+key+'"]');if(tag)tag.content=value;}
  $('navCart').setAttribute('aria-label',txt('سلة التسوق','Alışveriş sepeti'));
@@ -1326,7 +1266,6 @@ $('productSearch').addEventListener('input',event=>{
   return;
  }
  state.search=query;
- const address=new URL(location.href);if(query)address.searchParams.set('q',query);else address.searchParams.delete('q');history.replaceState(history.state,'',address);
  renderSearchSuggestions();
  renderProducts();
 });
@@ -1337,18 +1276,12 @@ $('productClose').addEventListener('click',()=>closeModal(productModal));
 $('orderSuccessClose').addEventListener('click',()=>closeModal($('orderSuccessModal')));
 $('orderSuccessModal').addEventListener('click',e=>{if(e.target===$('orderSuccessModal'))closeModal($('orderSuccessModal'))});
 $('customerAccountBtn').addEventListener('click',()=>{openModal(accountModal);if(state.customer){loadMemberNotifications();window.OGInfluencers?.syncAccount(state.customer,true)}});
-$('accountClose').addEventListener('click',()=>{pendingCheckout=false;closeModal(accountModal)});
+$('accountClose').addEventListener('click',()=>closeModal(accountModal));
 $('memberNoticeRefresh').addEventListener('click',loadMemberNotifications);
 document.querySelectorAll('[data-account-mode]').forEach(b=>b.addEventListener('click',()=>setAccountMode(b.dataset.accountMode)));
 $('accountSubmit').addEventListener('click',submitAccount);
-$('googleLoginBtn').addEventListener('click',()=>{
- if(pendingCheckout)try{sessionStorage.setItem('ogResumeCheckout',String(Date.now()+900000))}catch{}
- OGCustomerAuth?.googleSignIn()
-});
-$('accountLogout').addEventListener('click',async()=>{await OGCustomerAuth?.signOut();
- for(const id of ['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress','checkoutNotes','ogGift','transferReceipt'])if($(id))$(id).value='';
- if($('ogHide'))$('ogHide').checked=false;
- $('checkoutCity').dispatchEvent(new Event('change'));state.receipt=null;state.customer=null;state.benefits=null;state.notifications=[];state.notificationUnread=0;renderAccount();setAccountMode('login')});
+$('googleLoginBtn').addEventListener('click',()=>OGCustomerAuth?.googleSignIn());
+$('accountLogout').addEventListener('click',async()=>{await OGCustomerAuth?.signOut();state.customer=null;state.benefits=null;state.notifications=[];state.notificationUnread=0;renderAccount();setAccountMode('login')});
 cartModal.addEventListener('click',e=>{if(e.target===cartModal)closeModal(cartModal)});
 productModal.addEventListener('click',e=>{if(e.target===productModal)closeModal(productModal)});
 accountModal.addEventListener('click',e=>{if(e.target===accountModal)closeModal(accountModal)});
@@ -1360,24 +1293,7 @@ $('giftWrappingType').addEventListener('change',e=>{state.giftWrappingType=e.tar
 $('checkoutSubmit').addEventListener('click',checkout);
 $('year').textContent=new Date().getFullYear();
 window.addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);state.category=q.get('category')||'all';state.favoritesOnly=q.get('favorites')==='1';state.saleOnly=q.get('sale')==='1';state.bestsellersOnly=q.get('bestseller')==='1';renderCategories();renderProducts()});
-window.OGJourney={
-  ready(){
-   if(!state.cart.length||!state.catalogLoaded)return false;
-   for(const item of state.cart){
-    const text=item.customizationText?.trim(),file=state.uploads.get(item.productId);
-    if((item.requiresCustomizationText&&!text)||(item.requiresCustomizationImage&&!file)||(item.requiresDesignInput&&!text&&!file)){
-     const box=document.querySelector('.cart-customize[data-item="'+item.productId+'"]');
-     if(box){box.open=true;box.querySelector('textarea,input,button')?.focus()}
-     checkoutError('أكمل تخصيص '+item.name+' أولاً');return false
-    }
-   }
-   if(!state.customer){requestLogin();return false}
-   return true
-  },
-  review(){return {items:state.cart,notes:orderNotes(),files:state.uploads}},
-  render:renderProducts
- };
- restoreCart();
+restoreCart();
 $('productSearch').value=state.search;
 const requestedLang=new URLSearchParams(location.search).get('lang');if(requestedLang==='tr'||requestedLang==='ar')applyLanguage(requestedLang);else if(location.pathname.startsWith('/tr/'))applyLanguage('tr');
 setAccountMode('login');
@@ -1387,11 +1303,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 
  window.OGInfluencers?.mount({...controls,wheelSelected:()=>false});
 });
-Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const q=new URLSearchParams(location.search);if(q.get('cart')==='1')openModal(cartModal);if(q.get('account')==='1'&&!cartModal.classList.contains('open'))openModal(accountModal)});
+Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const q=new URLSearchParams(location.search);if(q.get('cart')==='1')openModal(cartModal);if(q.get('account')==='1')openModal(accountModal)});
 })();
 </script>
-<script src="/assets/og-ar-redesign/cart-commerce.js?v=13" defer></script>
-<script defer src="/assets/og-ar-redesign/journey.js?v=13"></script>
+<script src="/assets/og-ar-redesign/cart-commerce.js?v=10" defer></script>
 </body>
 </html>
 

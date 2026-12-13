@@ -1,13 +1,13 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {SITE, esc, json, hasTurkish, productPath, languageLinks} from './seo-localization.mjs';
 
-const decode = value => value.replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 export function generateCatalog(products) {
-  let template=readFileSync('products/index.html','utf8');
-  // Remove only generated blocks; keep the commerce template as the single source.
-  template=template.replace(/<!-- catalog-seo:start -->[\s\S]*?<!-- catalog-seo:end -->/g,'');
   for(const lang of ['ar','tr']) {
     const tr=lang==='tr', path=tr?'/tr/products/':'/products/';
+    // Each storefront owns its checkout and interface. Only refresh its own metadata and grid.
+    const template=readFileSync(path.slice(1)+'index.html','utf8')
+      .replace(/<!-- catalog-seo:start -->[\s\S]*?<!-- catalog-seo:end -->/g,'');
+    if(tr && (!template.includes('lang="tr"') || template.includes('window.OGJourney')))throw Error('Turkish catalogue must use its own template');
     const title=tr?'Tüm ürünler ve kişiye özel hediyeler | Online Giftis':'المنتجات والهدايا المخصصة في تركيا | Online Giftis – أونلاين للهدايا';
     const description=tr?'Online Giftis ürünlerini keşfedin: isimli ve fotoğraflı hediyeler, lazer kazıma, baskı ve NFC ürünleri. Güncel fiyatları ve stok bilgilerini inceleyin.':'تصفح منتجات Online Giftis – أونلاين للهدايا: هدايا بالأسماء والصور، طباعة وحفر ليزر ومنتجات NFC. اطلع على الأسعار والمخزون وخيارات التخصيص والتوصيل داخل تركيا.';
     let html=template.replace(/<html lang="[^"]+" dir="[^"]+"/,`<html lang="${lang}" dir="${tr?'ltr':'rtl'}"`);
@@ -18,15 +18,6 @@ export function generateCatalog(products) {
     html=html.replace(/<link rel="canonical"[^>]*>/,m=>m+'\n'+languageLinks({ar:'/products/',tr:'/tr/products/'}));
     for(const [key,value] of [['title',title],['description',description],['url',SITE+path]])
       html=html.replace(new RegExp(`<meta property="og:${key}" content="[^"]*">`),`<meta property="og:${key}" content="${esc(value)}">`);
-    if(tr) {
-      html=html.replace(/<([\w-]+)\b([^>]*\bdata-tr="([^"]*)"[^>]*)>[\s\S]*?<\/\1>/g,(_,tag,attrs,text)=>`<${tag}${attrs}>${decode(text)}</${tag}>`);
-      html=html.replace(/<input\b[^>]*data-tr-placeholder="[^"]*"[^>]*>/g,tag=>tag.replace(/placeholder="[^"]*"(?=[\s>])/g,m=>m.startsWith('placeholder=')?`placeholder="${tag.match(/data-tr-placeholder="([^"]*)"/)[1]}"`:m));
-      // Explicit link destinations and static accessibility labels, without changing layout.
-      html=html.replace(/<a\b[^>]*data-href-tr="([^"]*)"[^>]*>/g,(tag,target)=>tag.replace(/\bhref="[^"]*"/,`href="${target}"`));
-      html=html.replace(/href="\/track\/"/g,'href="/track/?lang=tr"').replace(/href="\/#how-it-works"/g,'href="/tr/#how-it-works"').replace(/href="\/about\/"/g,'href="/tr/about/"');
-      html=html.replace('سياسة الإرجاع والاستبدال','İade ve değişim politikası').replace('اختر الولاية / İl seçiniz','İl seçiniz').replace('اختر المنطقة / İlçe seçiniz','İlçe seçiniz');
-      html=html.replace(/(<a class="brand" href=")[^"]*/, '$1/tr/').replace(/aria-label="السلة"/g,'aria-label="Alışveriş sepeti"');
-    }
     const list=products.filter(p=>!tr||hasTurkish(p));
     const cards=list.map(p=>{
       const name=tr?p.storefront.nameTr:p.name, desc=tr?(p.storefront.shortDescriptionTr||p.storefront.descriptionTr):p.description;
