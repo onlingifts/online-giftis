@@ -31,7 +31,7 @@
   const legacy = document.querySelector('body > header, header.pink-header, header.header, header.nav');
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = '/assets/og-ar-redesign/storefront.css?v=20261212-mobile-categories';
+  style.href = '/assets/og-ar-redesign/storefront.css?v=20261213-journey';
   style.addEventListener('load', () => {
     legacy?.classList.add('og-store-legacy');
     document.body.prepend(header);
@@ -67,6 +67,104 @@
   header.addEventListener('click', routeAction);
   bottom.addEventListener('click', routeAction);
 
+
+  const paths={
+    home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+    grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    heart:'M12 21 3 12C-3 4 7 0 12 6c5-6 15-2 9 6z',
+    cart:'M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0 0 .1M18 20a1 1 0 1 0 0 .1',
+    user:'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M3 22v-2a9 6 0 0 1 18 0v2z',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l6 6',
+    menu:'M3 5h18M3 12h18M3 19h18',
+    family:'M12 10a4 4 0 1 0 0-8 4 4 0 1 0 0 8M5 21a7 7 0 0 1 14 0zM4 7a3 3 0 1 0 0 6M20 7a3 3 0 1 1 0 6M1 20q0-5 5-5M23 20q0-5-5-5',
+    bear:'M5 7C0 5 2 0 7 3l2 2h6l2-2c5-3 7 2 2 4a9 9 0 1 1-14 0M9 11h.2M15 11h.2M9 16a3 2 0 1 0 6 0 3 2 0 1 0-6 0',
+    her:'M4 16 6 8a6 6 0 0 1 12 0l2 8M8 9q4 0 6-3l2 3a4 5 0 1 1-8 0M4 22a8 6 0 0 1 16 0z'
+  };
+  const icon=name=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+  const keys=['home','grid','heart','cart','user'];
+  const addIcon=(link,name)=>{
+    link.setAttribute('aria-label',link.firstChild.textContent.trim());
+    link.insertAdjacentHTML('afterbegin',icon(name));
+  };
+  [...bottom.children].forEach((link,i)=>addIcon(link,keys[i]));
+  const actions=header.querySelector('.og-store-actions');
+  ['user','heart','cart'].forEach((name,i)=>addIcon(actions.children[i],name));
+  const tools=document.createElement('div');tools.className='og-tools';
+  tools.append(actions.querySelector('select'));
+  tools.insertAdjacentHTML('beforeend','<a href="/tr/" lang="tr" aria-label="المتجر التركي">TR</a>');
+  header.firstChild.append(tools);
+  const form=header.querySelector('form'),search=form.querySelector('button');
+  search.innerHTML=icon('search');search.setAttribute('aria-label','بحث');
+  const menu=document.createElement('button');menu.type='button';menu.innerHTML=icon('menu');
+  menu.setAttribute('aria-label','جميع الأقسام');menu.className='og-menu';menu.onclick=()=>categoryButton.click();
+  form.before(menu);
+  const active=()=>{
+    const q=new URLSearchParams(location.search);
+    const i=document.querySelector('#accountModal.open')?4:document.querySelector('#cartModal.open')?3:
+      location.pathname==='/'?0:q.has('favorites')?2:location.pathname.startsWith('/products/')?1:-1;
+    [...bottom.children].forEach((link,j)=>j===i?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'));
+  };
+  active();
+  document.querySelectorAll('.modal-backdrop').forEach(el=>new MutationObserver(active).observe(el,{attributes:true,attributeFilter:['class']}));
+  window.addEventListener('popstate',active);
+  window.addEventListener('og-cart-change',syncCart);
+  window.addEventListener('og-catalog-ready',active);
+
+  document.querySelectorAll('.retail-choice')[0]?.querySelectorAll('a').forEach((a,i)=>a.insertAdjacentHTML('afterbegin',icon(['user','her','bear','family'][i])));
+  document.querySelectorAll('.og-footer-groups nav').forEach(nav=>{
+    const title=nav.querySelector('strong');if(!title)return;
+    const group=document.createElement('details'),label=document.createElement('summary');
+    label.textContent=title.textContent;title.remove();group.open=innerWidth>760;
+    nav.before(group);group.append(label,nav);
+  });
+  const art=['roses','necklaces','perfume','silver','kids','gifts','custom','hookah'];
+  function decorate(dialog){
+    if(!dialog||dialog.dataset.ready)return;
+    dialog.dataset.ready='1';
+    const grid=dialog.querySelector('.pink-categories,.boutique-category-screen-grid');
+    if(grid){
+      const compact=()=>{
+        grid.querySelectorAll('.boutique-section-card').forEach(link=>{
+          const key=link.dataset.categoryKey,index=categories.findIndex(c=>c[1]==='category='+key);
+          const image=link.querySelector('img'),title=link.querySelector('strong');
+          link.className='og-directory-tile';
+          if(index>=0){
+            const tile=document.createElement('img');tile.alt=title?.textContent||categories[index][0];
+            tile.src='/assets/og-ar-redesign/'+art[index]+'.jpg';link.replaceChildren(tile);
+          }else if(title){
+            link.replaceChildren(...(image?[image,title]:[title]));
+          }
+        });
+      };
+      compact();new MutationObserver(compact).observe(grid,{childList:true});
+    }
+    const head=dialog.querySelector('form,header,.pink-category-drawer-head');
+    head?.insertAdjacentHTML('afterend','<div class="og-directory"><a href="/products/">كل الهدايا</a><a href="/products/?bestseller=1">الأكثر طلباً</a><a href="/products/?sale=1">التخفيضات</a><a href="/occasions/">المناسبات</a></div>');
+  }
+  const reviews=[...document.querySelectorAll('.google-review-card')];
+  if(reviews.length>4){
+    const button=document.createElement('button');button.className='og-more';
+    reviews[0].parentNode.after(button);
+    const toggle=expanded=>{
+      reviews.slice(4).forEach(card=>card.hidden=!expanded);
+      button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'عرض أقل':'عرض المزيد من التقييمات';
+    };
+    toggle(false);button.onclick=()=>toggle(button.getAttribute('aria-expanded')==='false');
+  }
+  const directory=document.getElementById('boutiqueCategories');
+  if(directory)decorate(directory);
+  else window.addEventListener('og-catalog-ready',()=>decorate(document.getElementById('boutiqueCategories')),{once:true});
+  decorate(categoryDialog);decorate(document.getElementById('homeCategoryDrawer'));
+  categoryDialog.querySelectorAll('nav a').forEach((a,i)=>{
+    if(i)a.innerHTML='<img loading="lazy" width="130" height="130" src="/assets/og-ar-redesign/'+art[i-1]+'.jpg" alt="'+a.textContent+'">';
+    else a.remove();
+  });
+  categoryButton.addEventListener('click',()=>{
+    const screen=document.getElementById('boutiqueCategories');
+    if(screen?.querySelector('.boutique-category-screen-grid a')){
+      categoryDialog.close();decorate(screen);if(!screen.open)screen.showModal();
+    }
+  });
   function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
   function save(key,value) { try { localStorage.setItem(key,value); } catch {} }
   function syncCart() {
@@ -91,7 +189,7 @@
   const supported=new Set(Object.values(markets));
   let rates={TRY:1};
   let selected='TRY';
-  const priceSelector='.pink-product-price,.product-price,#livePrice,.compare-price,.og-old-price,#memberDiscountAmount[data-store-coupon]';
+  const priceSelector='[data-og-money],#checkoutGrandTotal,#cartCurrentTotal,.pink-product-price,.product-price,#livePrice,.compare-price,.og-old-price,#memberDiscountAmount[data-store-coupon]';
   const rawPrices=new WeakMap();
   function renderPrices() {
     for(const el of document.querySelectorAll(priceSelector)) {
@@ -102,7 +200,7 @@
         const original=rawPrices.get(node);
         if(!original || !Number.isFinite(original.value)) continue;
         const value=selected==='TRY' ? original.text : '≈ '+new Intl.NumberFormat('ar',{style:'currency',currency:selected}).format(original.value*rates[selected]);
-        const display=selected!=='TRY'&&el.hasAttribute('data-store-coupon') ? original.text+' ('+value+')' : value;
+        const display=selected!=='TRY'&&el.matches('[data-store-coupon],[data-og-money],#checkoutGrandTotal,#cartCurrentTotal') ? original.text+' ('+value+')' : value;
         if(node.data!==display) node.data=display;
       }
     }
@@ -110,6 +208,11 @@
   function setCurrency(code) {
     selected=Object.hasOwn(rates,code)?code:'TRY';
     currency.value=selected;
+    document.querySelectorAll('.retail-choice-grid a[href*="maxPrice"]').forEach(a=>{
+      const value=Number(new URL(a.href).searchParams.get('maxPrice'));
+      const label=selected==='TRY'?value.toLocaleString('en-US')+' ₺':'≈ '+new Intl.NumberFormat('ar',{style:'currency',currency:selected,maximumFractionDigits:2}).format(value*rates[selected]);
+      a.textContent='حتى '+label;
+    });
     renderPrices();
   }
   currency.addEventListener('change',()=>{save(preferences,currency.value);setCurrency(currency.value);});

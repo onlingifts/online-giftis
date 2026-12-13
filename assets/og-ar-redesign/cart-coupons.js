@@ -140,6 +140,7 @@
     timer = setTimeout(async () => {
       try {
         const result = await quoteCode(selected, items, customer, allowStoreCoupon);
+        if(!result?.code || !Number.isFinite(Number(result.discountAmount)) || Number(result.discountAmount)<0)throw Error('invalid_coupon');
         if (version === requestVersion) quote = result;
       } catch (error) {
         if (version === requestVersion) failure = error.message;

@@ -34,12 +34,14 @@
  function productCard(p){
   const id=Number(p.id),image=p.hasImage&&productImage(p)?API+productImage(p):'',price=p.price!==null&&p.price!==undefined?money(p.price):txt('عرض المنتج','Ürünü görüntüle');
   const active=favorites.has(String(id));
+  const custom=p.requiresCustomizationText||p.requiresCustomizationImage||p.requiresDesignInput||p.designType;
+  const old=Number(p.storefront?.compareAtPrice);
   return '<article class="pink-product-card">'+
    '<button class="pink-favorite'+(active?' is-favorite':'')+'" type="button" data-favorite-id="'+id+'" aria-label="'+txt('إضافة للمفضلة','Favorilere ekle')+'" aria-pressed="'+active+'"><i class="'+(active?'fa-solid':'fa-regular')+' fa-heart"></i></button>'+
    '<a class="pink-product-link" href="'+href(id)+'">'+
     '<span class="pink-product-media">'+(image?'<img '+OGImages.product(p,'(max-width: 900px) calc((100vw - 34px) / 2), (max-width: 1208px) calc((100vw - 67px) / 4), 282px')+' alt="'+esc(window.OGBoutique?.shortName(p)||name(p))+'" loading="lazy" decoding="async">':'<span class="pink-empty">'+txt('بدون صورة','Görsel yok')+'</span>')+'</span>'+
-    '<span class="pink-product-body"><strong class="pink-product-name">'+esc(window.OGBoutique?.shortName(p)||name(p))+'</strong>'+(window.OGBoutique?.rating(p)||'')+'<span class="pink-product-bottom"><b class="pink-product-price">'+esc(price)+'</b><span class="pink-product-open" aria-hidden="true"><i class="fa-solid fa-cart-shopping"></i></span></span></span>'+
-   '</a><a class="pink-product-quick" href="'+href(id)+(href(id).includes('?')?'&':'?')+'intent=add" aria-label="'+txt('إضافة للسلة: ','Sepete ekle: ')+esc(name(p))+'"><i class="fa-solid fa-cart-shopping"></i> أضف إلى السلة</a></article>'
+    '<span class="pink-product-body"><strong class="pink-product-name">'+esc(window.OGBoutique?.shortName(p)||name(p))+'</strong>'+(window.OGBoutique?.rating(p)||'')+'<span class="pink-product-bottom"><b class="pink-product-price">'+(old>p.price&&p.price>0?'<del class="og-old-price">'+money(old)+'</del> ':'')+esc(price)+'</b><span class="pink-product-open" aria-hidden="true"><i class="fa-solid fa-cart-shopping"></i></span></span></span>'+
+   '</a><a class="pink-product-quick" href="'+href(id)+(custom?'':'?intent=add')+'" aria-label="'+txt('إضافة للسلة: ','Sepete ekle: ')+esc(name(p))+'"><i class="fa-solid fa-cart-shopping"></i> '+(custom?'خصّص هديتك':'أضف إلى السلة')+'</a></article>'
  }
  function pickByCategory(products,key){return products.find(p=>p.orderable!==false&&p.hasImage&&categories(p).includes(key))}
  function applyOccasionImages(products){
@@ -73,7 +75,12 @@
   try{
    const r=await fetch(API+'/api/store/products',{cache:'no-store'}),d=await r.json();
    if(!r.ok||!Array.isArray(d.products))throw new Error('products');
-   const products=(window.OGCatalogContent?.products(d.products)||d.products).filter(p=>p&&p.orderable!==false&&p.hasImage);catalogue=products;renderCollections();renderCategoryDrawer();window.OGHomeDiscovery?.mountProducts(products);if(categoryRows.length)window.OGHomeDiscovery?.mountCategories({categories:categoryRows},products);
+   const products=(window.OGCatalogContent?.products(d.products)||d.products).filter(p=>p&&p.orderable!==false&&p.hasImage);catalogue=products;renderCollections();renderCategoryDrawer();window.OGHomeDiscovery?.mountProducts(products);
+   document.querySelectorAll('.og-discovery-product').forEach(link=>{
+    const p=products.find(item=>link.pathname===href(item.id));
+    if(p){link.outerHTML=productCard(p)}
+   });
+   for(const id of ['ogGiftsForHimProducts','ogRealDiscountProducts'])bindFavoriteButtons($(id));if(categoryRows.length)window.OGHomeDiscovery?.mountCategories({categories:categoryRows},products);
 
 
 

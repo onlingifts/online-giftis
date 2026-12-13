@@ -57,6 +57,7 @@ function applyLang(l){
 }
 applyLang(current);
 $('langBtn').addEventListener('click',()=>applyLang(current==='ar'?'tr':'ar'));
+if(location.hash.length>1&&/^#[a-zA-Z0-9_-]+$/.test(location.hash))$("orderNumber").value=location.hash.slice(1);
 async function track(){
  const result=$('result'),btn=$('submit');result.className='result';result.innerHTML='';
  const orderNumber=$('orderNumber').value.trim(),phone=$('phone').value.trim();
@@ -72,6 +73,14 @@ async function track(){
   const finalTotal=Number(o.total??(Number(o.saleTotal||0)+Number(o.deliveryFee||0)+Number(o.codFee||0)+Number(o.giftWrappingFee||0)));
   const codFee=Number(o.codFee||0);
   result.innerHTML='<div class="order"><div class="order-head"><small>'+txt('رقم الطلب','Sipariş no')+'</small><strong>'+esc(o.orderNumber)+'</strong><span class="status">'+esc(statusText(o.status))+'</span></div><div class="rows"><div class="row"><span>'+txt('طريقة الدفع','Ödeme')+'</span><span>'+(o.paymentMethod==='bank_transfer'?txt('تحويل بنكي','Banka havalesi'):txt('عند الاستلام','Kapıda ödeme'))+'</span></div><div class="row"><span>'+txt('إجمالي المنتجات','Ürün toplamı')+'</span><span>'+money(o.saleTotal)+'</span></div><div class="row"><span>'+txt('التوصيل','Teslimat')+'</span><span>'+(Number(o.deliveryFee)>0?money(o.deliveryFee):txt('مجاني','Ücretsiz'))+'</span></div>'+(Number(o.giftWrappingFee)>0?'<div class="row"><span>'+ (o.giftWrappingType==='vip'?txt('صندوق هدية مع ورد VIP','Çiçekli VIP hediye kutusu'):txt('تغليف ورق هدية','Hediye kâğıdı ile paketleme'))+'</span><span>'+money(o.giftWrappingFee)+'</span></div>':'')+(codFee>0?'<div class="row"><span>'+txt('أجرة الدفع عند الاستلام','Kapıda ödeme ücreti')+'</span><span>'+money(codFee)+'</span></div>':'')+'<div class="row"><span>'+txt('الإجمالي النهائي','Genel toplam')+'</span><span>'+money(finalTotal)+'</span></div>'+(o.shippingCompany?'<div class="row"><span>'+txt('شركة الشحن','Kargo firması')+'</span><span>'+esc(o.shippingCompany)+'</span></div>':'')+(o.trackingCode?'<div class="row"><span>'+txt('كود التتبع','Takip kodu')+'</span><span>'+esc(o.trackingCode)+'</span></div>':'')+'</div><div class="items"><h3>'+txt('المنتجات','Ürünler')+'</h3>'+items+'</div>'+tracking+'</div>'
+
+  if(document.documentElement.lang==='ar'){
+   const steps=['new','preparing','shipped','delivered'],i=steps.indexOf(o.status);
+   if(i>=0)result.querySelector('.order-head').insertAdjacentHTML('afterend','<ol class="og-steps">'+steps.map((s,n)=>'<li class="'+(n<=i?'done':'')+'" '+(n===i?'aria-current="step"':'')+'>'+statusText(s)+'</li>').join('')+'</ol>');
+   if(o.trackingCode&&!result.textContent.includes(o.trackingCode)){
+    const code=document.createElement('p');code.textContent='رقم التتبع: '+o.trackingCode;result.append(code);
+   }
+  }
  }catch(e){result.className='result show';result.innerHTML='<div class="error">'+esc(e.message||txt('تعذر تتبع الطلب.','Sipariş takip edilemedi.'))+'</div>'}
  finally{btn.disabled=false}
 }

@@ -79,7 +79,7 @@
   }
   function setStage(value){stage=value;cart.dataset.checkoutStage=String(stage);next.hidden=stage===2;next.textContent=stage===0?t('متابعة الطلب','Siparişi tamamla'):t('متابعة للدفع','Ödemeye devam et');submit.hidden=stage!==2;next.disabled=!cart.querySelector('.cart-item');progress.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===stage);button.setAttribute('aria-current',i===stage?'step':'false')});body.closest('.sheet').scrollTop=0;body.scrollTop=0;}
   next.addEventListener('click',()=>{
-   if(stage===0&&!cart.querySelector('.cart-item'))return;
+   if(stage===0&&(!cart.querySelector('.cart-item')||(!tr&&window.OGJourney&&!window.OGJourney.ready())))return;
    if(stage===1){const fields=['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress'];const missing=fields.map(id=>document.getElementById(id)).find(el=>!el.value.trim());if(missing){missing.focus();const result=document.getElementById('checkoutResult');result.className='checkout-result show err';result.textContent=t('أكمل الاسم والهاتف والولاية والمنطقة والعنوان.','Ad soyad, telefon, il, ilçe ve adresi doldurun.');return;}}
    const result=document.getElementById('checkoutResult');result.className='checkout-result';result.textContent='';setStage(Math.min(2,stage+1));
   });
@@ -95,13 +95,15 @@
   const header=document.createElement('header');header.append(close,title);categoryScreen.append(header);const cards=document.createElement('div');cards.className='boutique-category-screen-grid';categoryScreen.append(cards);const categoryNav=nav.cloneNode(true);categoryScreen.append(categoryNav);document.body.append(categoryScreen);
   const open=()=>{if(!categoryScreen.open)categoryScreen.showModal()};
   nav.children[1].addEventListener('click',e=>{e.preventDefault();open()});
-  window.addEventListener('og-catalog-ready',event=>{
+  const populate=event=>{
    tr=document.documentElement.lang==='tr';shop='/products/?'+(tr?'lang=tr&':'');const {products,categories}=event.detail;cards.replaceChildren();
    OGBoutique.orderedCategories(categories).forEach(category=>{
     const template=document.createElement('template');template.innerHTML=OGBoutique.card(category,shop+'category='+encodeURIComponent(category.key),products.find(p=>Array.isArray(p.categories)&&p.categories.includes(category.key)&&p.hasImage));cards.append(template.content);
    });
    if(query.get('categories')==='1')open();
-  });
+  };
+  window.addEventListener('og-catalog-ready',populate);
+  if(window.OGJourney?.catalog)populate({detail:window.OGJourney.catalog});
  }
  // Keyboard focus stays in whichever existing modal is open, and returns to the opener.
  let opener=null;
