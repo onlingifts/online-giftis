@@ -220,7 +220,11 @@
       }
      }
     }).catch(()=>{});
-   const r=await fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:signal(15000)});
+   const read=()=>fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:signal(15000)});
+   const r=await read().catch(error=>{
+    if(currentLang!=='ar'||!['TimeoutError','AbortError'].includes(error.name)||navigator.onLine===false)throw error;
+    return read();
+   });
    const d=await r.json();
    if(currentLang==='tr')await categoryRequest;
    if(!r.ok||!Array.isArray(d.products))throw new Error('products');

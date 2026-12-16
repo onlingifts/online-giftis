@@ -27,6 +27,18 @@ test('Arabic category and product navigation survives delayed metadata and a fai
    if(u.pathname==='/api/store/products')return route.fulfill({headers,status:fail?503:200,json:{products}});
    return route.fulfill({headers,json:{}});
   });
+  await page.addInitScript(()=>{
+   const get=window.fetch.bind(window);
+   let first=true;
+   window.fetch=(url,...args)=>{
+    if(first&&String(url).includes('/api/store/products?')){
+     first=false;
+     window.simulatedTimeout=true;
+     return Promise.reject(new DOMException('slow connection','TimeoutError'));
+    }
+    return get(url,...args);
+   };
+  });
   await page.goto('https://onlinegiftis.com/products/?category=family');
   await page.waitForSelector('#categories [data-cat=family]');
   assert.equal(await page.isDisabled('#checkoutSubmit'),true);
@@ -38,6 +50,7 @@ test('Arabic category and product navigation survives delayed metadata and a fai
   hold=true;
   await card.click();
   await page.waitForSelector('#buyBtn:enabled');
+  assert.equal(await page.evaluate(()=>window.simulatedTimeout),true);
   release();
   await page.waitForSelector('#ogStoreCategories a[href$="category=photo"]',{state:'attached'});
   await page.click('.og-store-bottom button');

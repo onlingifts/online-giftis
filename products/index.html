@@ -443,7 +443,7 @@ html[lang=ar] #cartModal .checkout-result.err{background:#fff1f2;color:#861528;b
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Online Giftis">
 <link rel="stylesheet" href="/assets/customer-pwa.css?v=20261015-1">
-<script src="/assets/customer-pwa.js?v=ar-20261216-f674c13" defer></script>
+<script src="/assets/customer-pwa.js?v=ar-20261216-8058373" defer></script>
 <style>
  #influencerDashboard{display:grid;gap:10px;overflow-wrap:anywhere}
  #influencerDashboard[hidden]{display:none}
@@ -1222,7 +1222,13 @@ async function loadProducts(){
  grid.before(notice);
  refreshCategorySettings();
  try{
-  const pr=await fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(15000)});
+  // Only retry a timed-out public GET. Never replay checkout or account requests.
+  const read=()=>fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(15000)});
+  const pr=await read().catch(error=>{
+   if(!['TimeoutError','AbortError'].includes(error.name)||navigator.onLine===false)throw error;
+   notice.textContent=txt('الاتصال بطيء، نعيد تحميل المنتجات…','Ürünler yeniden yükleniyor…');
+   return read();
+  });
   const d=await pr.json();
   if(!pr.ok||!Array.isArray(d.products)||!d.products.length)throw new Error('products');
   state.products=window.OGCatalogContent?.products(d.products)||d.products;
