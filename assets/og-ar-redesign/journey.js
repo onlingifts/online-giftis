@@ -94,7 +94,7 @@
    try{await navigator.clipboard.writeText(order.orderNumber);copy.textContent='تم النسخ'}
    catch{copy.textContent='حدّد الرقم أعلاه لنسخه'}
   };
-  receipt.append(copy,el('p',recipient()),el('strong',order.paymentMethod==='cod'?'الدفع عند الاستلام':order.hasTransferReceipt?'أُرفق إشعار التحويل':'تحويل بنكي'));
+  receipt.append(copy,el('p',recipient()),el('strong',order.paymentMethod==='western_union'?'Western Union • بانتظار الحوالة':order.paymentMethod==='cod'?'الدفع عند الاستلام':order.hasTransferReceipt?'أُرفق إشعار التحويل':'تحويل بنكي'));
   const status={new:'جديد',preparing:'قيد التجهيز',shipped:'تم الشحن',delivered:'تم التسليم',returned:'مرتجع',cancelled:'ملغى'};
   if(status[order.status])receipt.append(el('p',status[order.status]));
   const payment={pending:'بانتظار الدفع',paid:'تم الدفع',refunded:'استُرد المبلغ'};

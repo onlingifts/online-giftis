@@ -25,7 +25,9 @@
      const row=document.createElement('li'),link=document.createElement('a');link.href='/products/'+encodeURIComponent(item.productId)+'/';link.textContent=item.name;row.append(link,` × ${item.quantity} · سعر القطعة: ${money(item.unitPrice)}`);
      if(item.customizationText){const note=document.createElement('p');note.textContent='التخصيص: '+item.customizationText;row.appendChild(note);}list.appendChild(row);
     }
-    details.append(title,meta,list);if(order.trackingCode){const tracking=document.createElement('p');tracking.textContent='رمز التتبع: '+order.trackingCode;details.appendChild(tracking);}article.appendChild(details);$('customerOrderList').appendChild(article);
+    details.append(title,meta,list);if(order.trackingCode){const tracking=document.createElement('p');tracking.textContent='رمز التتبع: '+order.trackingCode;details.appendChild(tracking);}article.appendChild(details);
+    if(order.westernStatus)window.Western?.history(article,order);
+    $('customerOrderList').appendChild(article);
    }
    cursor=data.nextCursor;more.hidden=!cursor;$('customerOrderStatus').textContent=summary.orderCount?'':'لا توجد طلبات مسجلة في حسابك بعد.';
   }catch(error){if(current===generation)$('customerOrderStatus').textContent=error.message;}

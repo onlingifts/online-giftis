@@ -658,7 +658,8 @@ html[lang=ar] #cartModal .checkout-result.err{background:#fff1f2;color:#861528;b
 <script src="/assets/catalog-content.js?v=20261017-audit1"></script><script src="/assets/customer-auth.js?v=20261017-audit1"></script><script src="/assets/password-recovery.js?v=20261017-audit1"></script>
 <script src="/assets/tr-location-data.js"></script>
 <script src="/assets/og-ar-redesign/recipients.js?v=1" defer></script>
-<script src="/assets/og-ar-redesign/customer-orders.js?v=1" defer></script>
+<script src="/assets/og-ar-redesign/western.js?v=1" defer></script>
+<script src="/assets/og-ar-redesign/customer-orders.js?v=wu1"  defer></script>
 <script src="/assets/og-ar-redesign/cart-coupons.js?v=13"></script>
 <script>
 (()=>{
@@ -956,6 +957,8 @@ async function loadMemberNotifications(){
 function renderAccount(){
  window.OGRecipients?.sync(Boolean(state.customer));
  window.OGCustomerOrders?.sync(Boolean(state.customer));
+ window.Western?.sync(Boolean(state.customer));
+ if(!state.customer&&state.paymentMethod==="western_union")state.paymentMethod="cod";
  window.OGInfluencers?.syncAccount(state.customer);
  const logged=Boolean(state.customer);
  if(logged&&pendingCheckout){pendingCheckout=false;closeModal(accountModal);openModal(cartModal);const advance=()=>setTimeout(()=>$('checkoutNext')?.click(),0);if(state.catalogLoaded)advance();else window.addEventListener('og-catalog-ready',advance,{once:true})}
@@ -1099,13 +1102,16 @@ function checkoutLoyaltyDiscount(subtotal){
  return state.customer && lang()==='ar' && !location.pathname.startsWith('/tr/')
   ? Math.min(Number(state.benefits?.loyaltyDiscountAmount||0), Math.round(subtotal*100)/100) : 0;
 }
+window.addEventListener("select-western",()=>{state.paymentMethod="western_union";renderPayment()});
 function renderPayment(){
  const cod=$('payCod'),bank=$('payBank'),details=$('bankDetails'),warning=$('paymentWarning'),info=$('bankInfo');
  if(!cod||!bank)return;
  const mustPrepay=state.cart.some(x=>x.requiresPrepayment);
  const bankReady=Boolean(state.config?.bankConfigured);
- if(mustPrepay)state.paymentMethod='bank_transfer';
+ const western=state.paymentMethod==='western_union';
+ if(mustPrepay&&!western)state.paymentMethod='bank_transfer';
  if(state.paymentMethod==='bank_transfer'&&!bankReady&&!mustPrepay)state.paymentMethod='cod';
+ if($('payWestern'))$('payWestern').checked=western;
  cod.disabled=mustPrepay;
  bank.disabled=!bankReady;
  cod.checked=state.paymentMethod==='cod';
@@ -1114,6 +1120,7 @@ function renderPayment(){
  let msg='';
  if(mustPrepay)msg=txt('السلة تحتوي منتجاً يقبل الدفع بحوالة بنكية فقط؛ تم اختيار التحويل البنكي تلقائياً.','Sepette yalnızca banka havalesi kabul eden bir ürün var; banka havalesi otomatik seçildi.');
  if(mustPrepay&&!bankReady)msg=txt('الدفع البنكي غير متاح حالياً. تواصل معنا لإكمال الطلب.','Banka havalesi şu anda kullanılamıyor. Siparişi tamamlamak için bizimle iletişime geçin.');
+ if(western)msg="";
  warning.textContent=msg;warning.classList.toggle('show',Boolean(msg));
  if(info){
    const c=state.config||{};
@@ -1150,7 +1157,8 @@ function renderPayment(){
  if(grandTotalEl)grandTotalEl.textContent=money(grandTotal);
  $('checkoutSubmit').disabled=state.submitting||!state.cart.length||!state.catalogLoaded||!state.configLoaded||Boolean(window.OGInfluencers?.blocked());
  const label=$('checkoutSubmitLabel');
- if(label)label.textContent=state.paymentMethod==='bank_transfer'?txt('تثبيت الطلب بعد التحويل','Havale sonrası siparişi tamamla'):txt('تثبيت الطلب - الدفع عند الاستلام','Siparişi tamamla - Kapıda ödeme')
+ window.Western?.checkout(grandTotal,state.paymentMethod);
+ if(label)label.textContent=state.paymentMethod==='western_union'?'تثبيت الطلب ومتابعة الحوالة':state.paymentMethod==='bank_transfer'?txt('تثبيت الطلب بعد التحويل','Havale sonrası siparişi tamamla'):txt('تثبيت الطلب - الدفع عند الاستلام','Siparişi tamamla - Kapıda ödeme')
 }
 async function loadConfig(){
  try{
@@ -1227,6 +1235,7 @@ async function checkout(){
   customerName:$('checkoutName').value.trim(),customerPhone:$('checkoutPhone').value.trim(),
   city:$('checkoutCity').value.trim(),district:$('checkoutDistrict').value.trim(),
   address:$('checkoutAddress').value.trim(),notes:orderNotes(),
+  ...(state.paymentMethod==='western_union'?window.Western.selection():{}),
   paymentMethod:state.paymentMethod,giftWrappingType:state.giftWrappingType
  };
  if(payload.notes.length>500){checkoutError('اختصر الملاحظات ورسالة الإهداء إلى 500 حرف إجمالاً');return}
@@ -1271,6 +1280,7 @@ async function checkout(){
   closeModal(cartModal);
   openModal($('orderSuccessModal'));
   $('orderSuccessClose').focus();
+  if(d.order.paymentMethod==='western_union'||payload.paymentMethod==='western_union')window.Western.open(d.order.orderNumber);
   if(d.memberBenefits)state.benefits=d.memberBenefits;
   for(const x of state.cart)OGProductDesign?.removeAttachment(x.productId).catch(()=>{});state.cart=[];state.uploads.clear();state.receipt=null;state.giftWrappingType='none';state.paymentMethod='cod';saveCart();$('transferReceipt').value='';renderCart();await loadProducts();
   if(state.customer)await loadCustomerAccount();
@@ -1391,7 +1401,7 @@ Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const
 })();
 </script>
 <script src="/assets/og-ar-redesign/cart-commerce.js?v=13" defer></script>
-<script defer src="/assets/og-ar-redesign/journey.js?v=13"></script>
+<script defer src="/assets/og-ar-redesign/journey.js?v=wu1"></script>
 </body>
 </html>
 
