@@ -92,6 +92,6 @@ else onReady();
  const lang=new URLSearchParams(location.search).get('lang');
  if(document.documentElement.lang!=='ar'||['tr','en'].includes(lang)||/^\/(tr|en|admin)(\/|$)/.test(location.pathname)) return;
  const script=document.createElement('script');
- script.src='/assets/og-ar-redesign/storefront.js?v=20261213-journey';
+ script.src='/assets/og-ar-redesign/storefront.js?v=ar-20261216-f674c13';
  document.head.append(script);
 })();

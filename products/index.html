@@ -443,7 +443,7 @@ html[lang=ar] #cartModal .checkout-result.err{background:#fff1f2;color:#861528;b
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Online Giftis">
 <link rel="stylesheet" href="/assets/customer-pwa.css?v=20261015-1">
-<script src="/assets/customer-pwa.js?v=20261211-coupon-currency" defer></script>
+<script src="/assets/customer-pwa.js?v=ar-20261216-f674c13" defer></script>
 <style>
  #influencerDashboard{display:grid;gap:10px;overflow-wrap:anywhere}
  #influencerDashboard[hidden]{display:none}
@@ -1444,7 +1444,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const q=new URLSearchParams(location.search);if(q.get('cart')==='1')openModal(cartModal);if(q.get('account')==='1'&&!cartModal.classList.contains('open'))openModal(accountModal)});
 })();
 </script>
-<script src="/assets/og-ar-redesign/cart-commerce.js?v=13" defer></script>
+<script src="/assets/og-ar-redesign/cart-commerce.js?v=ar-20261216-f674c13" defer></script>
 <script defer src="/assets/og-ar-redesign/journey.js?v=wu1"></script>
 </body>
 </html>
