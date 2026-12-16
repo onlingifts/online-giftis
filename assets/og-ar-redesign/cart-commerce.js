@@ -95,12 +95,13 @@
   const header=document.createElement('header');header.append(close,title);categoryScreen.append(header);const cards=document.createElement('div');cards.className='boutique-category-screen-grid';categoryScreen.append(cards);const categoryNav=nav.cloneNode(true);categoryScreen.append(categoryNav);document.body.append(categoryScreen);
   const open=()=>{if(!categoryScreen.open)categoryScreen.showModal()};
   nav.children[1].addEventListener('click',e=>{e.preventDefault();open()});
+  let openedFromQuery=false;
   const populate=event=>{
    tr=document.documentElement.lang==='tr';shop='/products/?'+(tr?'lang=tr&':'');const {products,categories}=event.detail;cards.replaceChildren();
    OGBoutique.orderedCategories(categories).forEach(category=>{
     const template=document.createElement('template');template.innerHTML=OGBoutique.card(category,shop+'category='+encodeURIComponent(category.key),products.find(p=>Array.isArray(p.categories)&&p.categories.includes(category.key)&&p.hasImage));cards.append(template.content);
    });
-   if(query.get('categories')==='1')open();
+   if(!openedFromQuery&&query.get('categories')==='1'&&cards.childElementCount){openedFromQuery=true;open()}
   };
   window.addEventListener('og-catalog-ready',populate);
   if(window.OGJourney?.catalog)populate({detail:window.OGJourney.catalog});

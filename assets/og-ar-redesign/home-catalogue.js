@@ -89,8 +89,13 @@
    if(host)host.innerHTML='<div class="pink-empty">'+txt('تعذر تحميل المنتجات حالياً.','Ürünler şu anda yüklenemedi.')+'</div>'
   }
  }
+ let categoryPending=false,categoryUpdated=0;
  async function loadCategories(){
-  try{const response=await fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store'}),data=await response.json();if(!response.ok||!Array.isArray(data.categories))throw Error('categories');categoryRows=data.categories;homeLayout=data.storefront||null;renderCollections();window.OGHomeDiscovery?.mountCategories(data,catalogue);
+  if(categoryPending||Date.now()-categoryUpdated<5000)return;
+  categoryPending=true;
+  try{const response=await fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store'}),data=await response.json();if(!response.ok||!Array.isArray(data.categories))throw Error('categories');categoryRows=data.categories;categoryUpdated=Date.now();
+   if(language==='ar'){window.OGStoreCategories=categoryRows;window.dispatchEvent(new Event('og-directory-ready'))}
+   homeLayout=data.storefront||null;renderCollections();window.OGHomeDiscovery?.mountCategories(data,catalogue);
    const all=data.categories.find(c=>c.key==='all'),main=data.homeBanner;applyHomeColors(main);
    window.OGHomeBanners?.mountHero(data,document.querySelector('.pink-hero'));
    const shortcutCategory={love:data.categories.find(c=>/ورود|بوكيه|çiçek/i.test(c.nameAr+' '+(c.nameTr||''))),gifts:data.categories.find(c=>c.key==='personalized')||data.categories.find(c=>c.key==='gifts'),drinkware:data.categories.find(c=>c.key==='assorted')||data.categories.find(c=>c.key==='drinkware')};
@@ -109,6 +114,7 @@
     const label=link.querySelector('strong');if(label)label.textContent=language==='tr'?(category.nameTr||category.nameAr):category.nameAr;
    });
   }catch{const host=$('homeAllCategories');if(host)host.textContent=txt('تعذر تحميل الأقسام. أعد المحاولة لاحقاً.','Kategoriler yüklenemedi. Lütfen daha sonra tekrar dene.');}
+  finally{categoryPending=false;document.documentElement.classList.remove('og-rail-loading')}
  }
  const drawer=$('homeCategoryDrawer');
  if(drawer){

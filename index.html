@@ -426,6 +426,17 @@ html[lang="ar"] body.boutique-home #homeAllCategories .boutique-section-card spa
 <script src="/assets/customer-pwa.js?v=20261210-ar-banner" defer></script>
 <link rel="stylesheet" href="/assets/social-networks.css?v=20261016-1"><style id="og-home-info-links-style">.og-home-info-links{max-width:1180px;margin:12px auto 22px;padding:14px 4px;border-top:1px solid #ecdce3;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#796575;font-size:12px;line-height:1.8}.og-home-info-links nav{display:flex;align-items:center;gap:18px}.og-home-info-links a{color:#8c3453;text-decoration:none;font-size:13px;font-weight:600}.og-home-info-links a:hover{text-decoration:underline}.og-home-info-links a:focus-visible{outline:2px solid #a82956;outline-offset:4px}@media(max-width:600px){.og-home-info-links{margin:8px 14px 18px;padding:12px 0;font-size:11px}.og-home-info-links a{font-size:12px}.og-home-info-links nav{gap:14px}}</style><link rel="stylesheet" href="/assets/retail-palette.css?v=1">
 <link rel="stylesheet" href="/assets/og-ar-redesign/home.css?v=5">
+<link rel="preload" href="/assets/og-ar-redesign/storefront.css?v=20261213-journey" as="style">
+<link rel="preload" href="/assets/og-ar-redesign/storefront.js?v=20261213-journey" as="script">
+<style>
+/* Reserve the final header and category rail while their scripts initialise. */
+html:not(.og-store-ready) .og-red-home #main{max-width:1220px}
+html:not(.og-store-ready) .og-red-home .pink-header{position:relative!important;min-height:121px;box-sizing:border-box;margin-top:0}
+@media(max-width:760px){html:not(.og-store-ready) .og-red-home .pink-header{min-height:148px}}
+html.og-rail-loading .og-red-home #ogMovingCategories[hidden]{display:block!important;height:calc(52px + clamp(140px,33.33vw,248px));margin:6px 12px 2px;visibility:hidden}
+html.og-rail-loading .og-red-home #ogMovingCategories[hidden]::after{display:block;visibility:visible;content:"";height:clamp(140px,33.33vw,248px);border-radius:12px;background:linear-gradient(90deg,#fff7f0 92%,transparent 92%) 0 0 / clamp(91px,21vw,156px) 100%}
+</style>
+<script>document.documentElement.classList.add('og-rail-loading');setTimeout(()=>document.documentElement.classList.remove('og-rail-loading'),10000)</script>
 <style id="ar-mobile-banner-frame">
 @media (max-width:760px) {
   html[lang=ar] body.og-red-home #main > .boutique-hero {

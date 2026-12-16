@@ -856,6 +856,7 @@ function renderCategories(){
  renderCategoryVisual()
 }
 function renderProducts(){
+ if(!state.catalogLoaded){grid.replaceChildren();return}
  const list=visibleProducts(),fav=favoriteIds();
  if($('ogResults'))$('ogResults').textContent=list.length+' منتج';
  if(!list.length){grid.innerHTML='<div class="products-state"><div class="empty-icon"><i class="fa-'+(state.favoritesOnly?'solid fa-heart':'solid fa-box-open')+'"></i></div>'+ (state.bestsellersOnly?txt('لا توجد منتجات موسومة بالأكثر طلباً حالياً.','Şu anda çok satan olarak işaretlenmiş ürün yok.'):state.saleOnly?txt('لا توجد منتجات مخفّضة متاحة حالياً.','Şu anda indirimli ürün bulunmuyor.'):state.favoritesOnly?txt('لا توجد منتجات في المفضلة بعد.','Henüz favori ürünün yok'):txt('لم نعثر على منتجات مطابقة.','Eşleşen ürün bulunamadı'))+'</div>';return}
@@ -1174,20 +1175,51 @@ async function loadConfig(){
  }catch{state.config=null;state.configLoaded=false}
  renderPayment()
 }
+let pendingCategories,lastCategoryLoad=0;
+function catalogSignal(ms){
+ if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);
+ if(typeof AbortController==='undefined')return;
+ const controller=new AbortController();
+ setTimeout(()=>controller.abort(),ms);
+ return controller.signal;
+}
+function publishCatalog(){
+ const detail={products:state.products,categories:Object.values(state.categoryMeta)};
+ window.OGJourney.catalog=detail;
+ window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail}));
+}
+function refreshCategorySettings(){
+ if(pendingCategories||Date.now()-lastCategoryLoad<5000)return pendingCategories;
+ pendingCategories=fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(10000)})
+ .then(r=>r.ok?r.json():null).then(data=>{
+  if(!Array.isArray(data?.categories))return;
+  state.categoryMeta=Object.fromEntries(data.categories.map(c=>[c.key,c]));
+  state.categoryOrder=data.categories.map(c=>c.key);
+  lastCategoryLoad=Date.now();
+  renderCategories();
+  if(state.catalogLoaded)renderProducts();
+  publishCatalog();
+ }).catch(()=>{}).finally(()=>{pendingCategories=null});
+ return pendingCategories;
+}
 async function loadProducts(){
  state.catalogLoaded=false;$('checkoutSubmit').disabled=true;
- grid.innerHTML='<div class="products-state"><i class="fa-solid fa-spinner fa-spin"></i><br><br>'+txt('جاري تحميل المنتجات...','Ürünler yükleniyor...')+'</div>';
+ grid.setAttribute('aria-busy','true');
+ const notice=document.createElement('div');notice.className='products-state';notice.setAttribute('role','status');
+ notice.textContent=txt('جاري تحميل المنتجات...','Ürünler yükleniyor...');
+ // The generated links can still be browsed while prices and stock are verified.
+ if(state.category!=='all'||state.search||state.favoritesOnly||state.saleOnly||state.bestsellersOnly||/([?&])(for|maxPrice|available)=/.test(location.search))grid.replaceChildren();
+ grid.before(notice);
+ refreshCategorySettings();
  try{
-  const [pr,cr]=await Promise.all([
-    fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)}),
-    fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(()=>null)
-  ]);
-  const [d,cd]=await Promise.all([pr.json(),cr?cr.json().catch(()=>({})):{}]);
-  if(!pr.ok||!Array.isArray(d.products))throw new Error('products');
-  state.products=window.OGCatalogContent?.products(d.products)||d.products;state.catalogLoaded=true;
-  const rows=cr?.ok&&Array.isArray(cd.categories)?cd.categories:[];
-  state.categoryMeta=Object.fromEntries(rows.map(x=>[x.key,x]));
-  state.categoryOrder=rows.map(x=>x.key);
+  const pr=await fetch(API+'/api/store/products?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(15000)});
+  const d=await pr.json();
+  if(!pr.ok||!Array.isArray(d.products)||!d.products.length)throw new Error('products');
+  state.products=window.OGCatalogContent?.products(d.products)||d.products;
+  state.catalogLoaded=true;
+  renderCategories();renderProducts();
+  notice.remove();grid.removeAttribute('aria-busy');
+  publishCatalog();
   const deduped=[];
   for(const old of state.cart){
     const p=state.products.find(p=>p.id===old.productId);if(!p||!p.orderable)continue;
@@ -1196,17 +1228,19 @@ async function loadProducts(){
   }
   state.cart=deduped;saveCart();
   if(window.OGProductDesign)await Promise.all(state.cart.map(async item=>{try{const file=await OGProductDesign.getAttachment(item.productId);if(file&&!state.uploads.has(item.productId))state.uploads.set(item.productId,file)}catch{}}));
-  renderCategories();renderProducts();renderCart();const detail={products:state.products,categories:Object.values(state.categoryMeta)};
-  window.OGJourney.catalog=detail;
-  window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail}))
- }catch{
-  grid.innerHTML='<div class="products-state"><div class="empty-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>'+txt('تعذر تحميل المنتجات حالياً. تقدر تطلب مباشرة عبر واتساب.','Ürünler şu anda yüklenemedi. WhatsApp üzerinden sipariş verebilirsiniz.')+'</div>'
+  renderCart();
+ }catch(error){
+  console.error('Catalog load failed',error);
+  state.catalogLoaded=false;$('checkoutSubmit').disabled=true;
+  grid.removeAttribute('aria-busy');
+  notice.textContent=txt('تعذّر تحديث المنتجات. ','Ürünler yüklenemedi. ');
+  const retry=document.createElement('button');retry.type='button';retry.className='cat-btn';
+  retry.textContent=txt('إعادة المحاولة','Tekrar dene');
+  retry.onclick=()=>{notice.remove();loadProducts()};
+  notice.append(retry);if(!notice.isConnected)grid.before(notice);
  }
 }
-async function refreshCategorySettings(){
- try{const response=await fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store'}),data=await response.json();if(!response.ok||!Array.isArray(data.categories))return;state.categoryMeta=Object.fromEntries(data.categories.map(c=>[c.key,c]));state.categoryOrder=data.categories.map(c=>c.key);renderCategories();renderProducts()}catch{}
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.catalogLoaded)refreshCategorySettings()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCategorySettings()});
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshCategorySettings()});
 function checkoutError(message){
  const result=$('checkoutResult');result.className='checkout-result show err';result.textContent=message;
@@ -1369,7 +1403,7 @@ $('transferReceipt').addEventListener('change',e=>{const file=e.target.files?.[0
 $('giftWrappingType').addEventListener('change',e=>{state.giftWrappingType=e.target.value;saveCart();renderPayment()});
 $('checkoutSubmit').addEventListener('click',checkout);
 $('year').textContent=new Date().getFullYear();
-window.addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);state.category=q.get('category')||'all';state.favoritesOnly=q.get('favorites')==='1';state.saleOnly=q.get('sale')==='1';state.bestsellersOnly=q.get('bestseller')==='1';renderCategories();renderProducts()});
+window.addEventListener('popstate',()=>{const q=new URLSearchParams(location.search);state.search=q.get('q')||'';for(const input of document.querySelectorAll('.og-store-search input,#productSearch'))input.value=state.search;state.category=q.get('category')||'all';state.favoritesOnly=q.get('favorites')==='1';state.saleOnly=q.get('sale')==='1';state.bestsellersOnly=q.get('bestseller')==='1';renderCategories();renderProducts()});
 window.OGJourney={
   ready(){
    if(!state.cart.length||!state.catalogLoaded)return false;

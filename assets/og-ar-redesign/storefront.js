@@ -50,12 +50,6 @@
   categoryDialog.setAttribute('aria-label', 'الأقسام');
   categoryDialog.innerHTML = '<form method="dialog"><strong>الأقسام</strong><button autofocus aria-label="إغلاق الأقسام">×</button></form>' +
     '<nav aria-label="تصنيفات المتجر"><a href="/products/">كل المنتجات</a>' + categoryLinks + '</nav>';
-  categoryButton.addEventListener('click', () => {
-    const drawer = document.getElementById('homeCategoryDrawer');
-    const dialog = drawer || categoryDialog;
-    if (!dialog.isConnected) document.body.append(dialog);
-    if (!dialog.open) dialog.showModal();
-  });
   function routeAction(event) {
     const action = event.target.closest('[data-og-action]');
     const button = action && document.getElementById(action.dataset.ogAction);
@@ -159,10 +153,54 @@
     if(i)a.innerHTML='<img loading="lazy" width="130" height="130" src="/assets/og-ar-redesign/'+art[i-1]+'.jpg" alt="'+a.textContent+'">';
     else a.remove();
   });
+  // Each page publishes its own public API response, even if it arrived before this script.
+  const links=header.querySelector('#ogStoreCategories');
+  function syncDirectory(rows){
+    if(!Array.isArray(rows)||!rows.length)return;
+    const nav=categoryDialog.querySelector('nav');
+    links.replaceChildren(links.firstElementChild);
+    nav.replaceChildren();
+    for(const row of rows.filter(r=>r?.key&&r.key!=='all').sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))){
+      const link=document.createElement('a');
+      link.href=shop+'category='+encodeURIComponent(row.key);
+      link.textContent=row.nameAr||categories.find(c=>c[1]==='category='+row.key)?.[0]||'هدايا';
+      links.append(link);
+      const tile=link.cloneNode(true);
+      const index=categories.findIndex(c=>c[1]==='category='+row.key);
+      if(index>=0){
+        const img=document.createElement('img');
+        img.alt='';img.loading='lazy';img.src='/assets/og-ar-redesign/'+art[index]+'.jpg';
+        tile.prepend(img);
+      }
+      nav.append(tile);
+    }
+    highlight();
+  }
+  function highlight(){
+    const key=new URLSearchParams(location.search).get('category');
+    for(const a of links.querySelectorAll('a[href*="category="]')){
+      if(new URL(a.href).searchParams.get('category')===key)a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  syncDirectory(window.OGStoreCategories||window.OGJourney?.catalog?.categories);
+  window.addEventListener('og-directory-ready',()=>syncDirectory(window.OGStoreCategories));
+  window.addEventListener('og-catalog-ready',e=>syncDirectory(e.detail.categories));
+  window.addEventListener('popstate',highlight);
+  document.addEventListener('click',e=>{if(e.target.closest('[data-cat],[data-sales],[data-favorites],[data-bestsellers]'))highlight()});
   categoryButton.addEventListener('click',()=>{
     const screen=document.getElementById('boutiqueCategories');
-    if(screen?.querySelector('.boutique-category-screen-grid a')){
-      categoryDialog.close();decorate(screen);if(!screen.open)screen.showModal();
+    const home=document.getElementById('homeCategoryDrawer');
+    const dialog=screen?.querySelector('.boutique-category-screen-grid a')?screen:
+      home?.querySelector('.pink-categories a')?home:categoryDialog;
+    if(!dialog.isConnected)document.body.append(dialog);
+    decorate(dialog);
+    if(!dialog.open)dialog.showModal();
+  });
+  // A browser history restore must not leave the catalogue behind a modal.
+  window.addEventListener('pagehide',()=>{
+    for(const dialog of [categoryDialog,document.getElementById('boutiqueCategories'),document.getElementById('homeCategoryDrawer')]){
+      if(dialog?.open)dialog.close();
     }
   });
   function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
