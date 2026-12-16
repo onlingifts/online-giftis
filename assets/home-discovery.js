@@ -87,6 +87,9 @@
     link.append(media,label);rail.append(link);
   });
   section.hidden=choices.length===0;
+  // Keep the complete category directory in the drawer; avoid a duplicate homepage grid.
+  const full=document.getElementById('homeCategories');
+  if(!tr&&full&&document.getElementById('homeCategoryDrawer')&&section.querySelector('[data-open-categories]')) full.style.display=choices.length>1?'none':'';
   if(choices.length<2)return;
   let current=0,paused=false,onscreen=false,timer=0,resumeTimer=0;
   const show=(i,smooth=true)=>{

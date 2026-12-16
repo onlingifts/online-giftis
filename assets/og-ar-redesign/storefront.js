@@ -25,7 +25,7 @@
   header.className = 'og-store-shell';
   header.innerHTML = '<div class="og-store-top"><a class="og-store-brand" href="/" aria-label="Online Gifts"><img width="114" height="54" src="/assets/og-ar-redesign/logo-gold.svg" alt="Online Gifts"></a>' +
     '<form class="og-store-search" action="/products/" role="search"><input type="search" name="q" aria-label="ابحث عن منتج" placeholder="ابحث عن منتج…" maxlength="150"><button type="submit">بحث</button></form>' +
-    '<div class="og-store-actions">' + account + favorites + cart + bestseller + '<select aria-label="عملة عرض الأسعار" title="التحويل تقريبي. إجمالي الطلب بالليرة التركية." id="ogDisplayCurrency"><option value="TRY">TRY</option><option value="USD">USD</option></select></div></div>' +
+    '<div class="og-store-actions">' + account + favorites + cart + bestseller + '<select aria-label="عملة عرض الأسعار" title="التحويل إلى الدولار للعرض فقط. عملة الحوالة تُختار عند الدفع." id="ogDisplayCurrency"><option value="TRY">TRY</option><option value="USD">USD</option></select></div></div>' +
     '<nav class="og-store-categories" id="ogStoreCategories" aria-label="تصنيفات المتجر"><a href="/">الرئيسية</a>' + categoryLinks + '</nav>';
   header.querySelector('input').value = query.get('q') || '';
   const legacy = document.querySelector('body > header, header.pink-header, header.header, header.nav');
@@ -158,7 +158,7 @@
   const directoryKey='og-ar-directory-v1';
   function syncDirectory(rows,remember=true){
     if(!Array.isArray(rows)||!rows.length)return;
-    const active=rows.filter(r=>r?.key&&r.isActive!==false);
+    const active=[...new Map(rows.filter(r=>r?.key&&r.isActive!==false).map(r=>[r.key,r])).values()];
     if(remember)try{
       const names=active.map(({key,nameAr,sortOrder})=>({key,nameAr,sortOrder}));
       sessionStorage.setItem(directoryKey,JSON.stringify({time:Date.now(),names}));
@@ -234,8 +234,7 @@
 
   const currency=header.querySelector('select');
   const preferences='og-ar-display-currency-v1';
-  const markets={TR:'TRY',US:'USD',GB:'GBP',CA:'CAD',AU:'AUD',SE:'SEK',NO:'NOK',SA:'SAR',AE:'AED',QA:'QAR',KW:'KWD',JO:'JOD',IQ:'IQD',OM:'OMR',BH:'BHD',DE:'EUR',FR:'EUR',NL:'EUR',ES:'EUR',IT:'EUR',BE:'EUR',AT:'EUR',FI:'EUR',IE:'EUR',PT:'EUR',GR:'EUR',CY:'EUR'};
-  const supported=new Set(Object.values(markets));
+  const supported=new Set(['TRY','USD']);
   let rates={TRY:1};
   let selected='TRY';
   const priceSelector='[data-og-money],#checkoutGrandTotal,#cartCurrentTotal,.pink-product-price,.product-price,#livePrice,.compare-price,.og-old-price,#memberDiscountAmount[data-store-coupon]';
@@ -247,15 +246,17 @@
         const match=node.data.trim().match(/^(-?[\d.]+(?:,\d+)?)\s*₺$/);
         if(match) rawPrices.set(node,{text:node.data,value:Number(match[1].replaceAll('.','').replace(',','.'))});
         const original=rawPrices.get(node);
+        if(!match&&original&&node.data!==original.lastDisplay){rawPrices.delete(node);continue;}
         if(!original || !Number.isFinite(original.value)) continue;
         const value=selected==='TRY' ? original.text : '≈ '+new Intl.NumberFormat('ar',{style:'currency',currency:selected}).format(original.value*rates[selected]);
         const display=selected!=='TRY'&&el.matches('[data-store-coupon],[data-og-money],#checkoutGrandTotal,#cartCurrentTotal') ? original.text+' ('+value+')' : value;
+        original.lastDisplay=display;
         if(node.data!==display) node.data=display;
       }
     }
   }
   function setCurrency(code) {
-    selected=Object.hasOwn(rates,code)?code:'TRY';
+    selected=supported.has(code)&&Object.hasOwn(rates,code)?code:'TRY';
     currency.value=selected;
     document.querySelectorAll('.retail-choice-grid a[href*="maxPrice"]').forEach(a=>{
       const value=Number(new URL(a.href).searchParams.get('maxPrice'));
@@ -266,14 +267,14 @@
   }
   currency.addEventListener('change',()=>{save(preferences,currency.value);setCurrency(currency.value);});
   const observe = new MutationObserver((records)=>{
-    if(records.some(record=>record.type==='childList')) renderPrices();
+    if(records.some(record=>record.type==='childList'||record.type==='characterData')) renderPrices();
   });
-  observe.observe(document.body,{childList:true,subtree:true});
+  observe.observe(document.body,{childList:true,characterData:true,subtree:true});
   async function exchangeRates() {
     const cache='og-ar-rates-v1';
     try {
       const snapshot=JSON.parse(stored(cache)||'null');
-      if(snapshot?.rates?.USD>0 && Date.now()-snapshot.time<12*60*60*1000) return snapshot.rates;
+      if(snapshot?.rates?.USD>0 && Date.now()-snapshot.time<12*60*60*1000) return {TRY:1,USD:snapshot.rates.USD};
     } catch {}
     const quotes=[...supported].filter(code=>code!=='TRY').join(',');
     const response=await fetch('https://api.frankfurter.dev/v2/rates?base=TRY&quotes='+quotes,{signal:AbortSignal.timeout(6000)});
@@ -285,23 +286,10 @@
     save(cache,JSON.stringify({time:Date.now(),rates:values}));
     return values;
   }
-  async function country() {
-    try {
-      const response=await fetch('/cdn-cgi/trace',{signal:AbortSignal.timeout(3000)});
-      if(response.ok) {
-        const match=(await response.text()).match(/^loc=([A-Z]{2})$/m);
-        if(match) return match[1];
-      }
-    } catch {}
-    try { return new Intl.Locale(navigator.language).region; } catch { return null; }
-  }
   currency.querySelector('option[value=USD]').disabled=true;
-  Promise.all([exchangeRates().catch(()=>({TRY:1})),country()]).then(([values,region])=>{
+  exchangeRates().catch(()=>({TRY:1})).then(values=>{
     rates=values;
-    for(const code of supported) {
-      if(code!=='TRY'&&code!=='USD'&&rates[code]) currency.add(new Option(code,code));
-    }
     currency.querySelector('option[value=USD]').disabled=!rates.USD;
-    setCurrency(stored(preferences)||markets[region]||'TRY');
+    setCurrency(stored(preferences)==='USD'?'USD':'TRY');
   });
 })();

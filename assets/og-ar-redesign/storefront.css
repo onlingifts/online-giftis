@@ -349,3 +349,8 @@ html.og-store-ready main:has(>h1:first-child) h1{color:var(--wine)}
 html.og-store-ready :is(.og-store-shell,.og-store-bottom) a svg{flex:none}
 html.og-store-ready #ogOptions input[type=file]::file-selector-button{border:none;background:#f9e9db;color:var(--wine);padding:6px;border-radius:8px}
 .og-store-ready .product video{display:block;width:100%;max-height:50vh;border-radius:var(--round);margin-block:10px}
+
+/* Arabic customer storefront: clear commercial promises, no public internal SKU. */
+html[lang=ar] body[data-rendered-lang=ar] .sku{display:none!important}
+html[lang=ar] .og-service-policy{margin:20px 12px;padding:20px;background:#fffaf4;border:1px solid #ead9bc;border-radius:16px;color:#582332}
+.og-service-policy-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.og-service-policy-top strong{font-size:20px}.og-service-policy-top>a{background:#762539;color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none}.og-service-policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.og-service-policy-grid article{background:white;border:1px solid #ead9bc;border-radius:12px;padding:12px;display:grid;gap:5px}.og-service-policy-grid span,.og-service-policy-grid article a{font-size:13px;line-height:1.7}.og-service-policy h2{margin:18px 0 10px;font-size:19px}.og-service-occasions{display:flex;flex-wrap:wrap;gap:8px}.og-service-occasions a{padding:9px 12px;border-radius:9px;border:1px solid #d6b67c;color:#762539;background:white;text-decoration:none}@media(max-width:760px){.og-service-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.og-service-policy{padding:12px}.og-service-policy-top strong{font-size:17px}}

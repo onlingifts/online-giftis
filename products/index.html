@@ -688,7 +688,7 @@ function requestLogin(){
 }
 function orderNotes(){
  const message=$('ogGift')?.value.trim();
- return [$('checkoutNotes').value.trim(),message?'رسالة الإهداء: '+message:'',$('ogHide')?.checked?'يرجى إخفاء اسم المرسل عن المستلم إن أمكن':''].filter(Boolean).join('\n');
+ return [$('checkoutNotes').value.trim(),message?'رسالة الإهداء: '+message:'',$('ogHide')?.checked?'يرجى إخفاء اسم المرسل عن المستلم':'',$('ogPhoto')?.checked?'يرجى إرسال صورة الهدية للمرسل قبل الشحن':''].filter(Boolean).join('\n');
 }
 function initLocationSelectors(){
  const city=$('checkoutCity'),district=$('checkoutDistrict'),data=window.OG_TR_LOCATIONS||{};
@@ -1408,6 +1408,7 @@ $('googleLoginBtn').addEventListener('click',()=>{
 $('accountLogout').addEventListener('click',async()=>{await OGCustomerAuth?.signOut();
  for(const id of ['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress','checkoutNotes','ogGift','transferReceipt'])if($(id))$(id).value='';
  if($('ogHide'))$('ogHide').checked=false;
+ if($('ogPhoto'))$('ogPhoto').checked=false;
  $('checkoutCity').dispatchEvent(new Event('change'));state.receipt=null;state.customer=null;state.benefits=null;state.notifications=[];state.notificationUnread=0;renderAccount();setAccountMode('login')});
 cartModal.addEventListener('click',e=>{if(e.target===cartModal)closeModal(cartModal)});
 productModal.addEventListener('click',e=>{if(e.target===productModal)closeModal(productModal)});
@@ -1451,7 +1452,7 @@ Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const
 })();
 </script>
 <script src="/assets/og-ar-redesign/cart-commerce.js?v=ar-20261216-f674c13" defer></script>
-<script defer src="/assets/og-ar-redesign/journey.js?v=wu1"></script>
+<script defer src="/assets/og-ar-redesign/journey.js?v=ar-customer-20261216"></script>
 </body>
 </html>
 
