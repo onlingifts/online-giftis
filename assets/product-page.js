@@ -72,7 +72,7 @@
    for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const meta=document.querySelector(selector);if(meta)meta.content=document.title;}
   }
   const seoSku=document.body.dataset.seoSku;
-  if(seoSku){
+  if(currentLang==='tr'&&seoSku){
    document.title=document.title.replace(/Online Gifts/g,'Online Giftis')+' · '+seoSku;
    const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=meta.content+' · '+seoSku;
   }
@@ -121,6 +121,7 @@
  function enhanceBoutiqueProduct(p){
   const productInfo=document.querySelector('.info');
   if(productInfo){
+   if(currentLang==='ar'&&!productInfo.querySelector('.giftDelivery'))productInfo.insertAdjacentHTML('beforeend','<div class="giftDelivery"><strong>شحن مجاني لكل ولايات تركيا</strong> · التوصيل المتوقع للهدايا العادية خلال 3 إلى 4 أيام. الورود الطبيعية في اليوم نفسه في جميع الولايات بتنسيق مسبق. تنسيق الورود وتحديد تاريخ وساعة الوصول حصراً عبر <a href="https://wa.me/message/LR3NY7SMCEM3B1/" target="_blank" rel="noopener noreferrer">واتساب</a>.</div>');
    if(!productInfo.querySelector('.boutique-product-title')){const title=document.createElement('div');title.className='boutique-product-title';const heading=productInfo.querySelector('h1'),price=$('livePrice');if(heading){heading.before(title);title.append(heading);if(price)title.append(price);}}
    const description=productInfo.querySelector('.desc');if(description&&!productInfo.querySelector('.boutique-product-description')){const section=document.createElement('section');section.className='boutique-product-description';const heading=document.createElement('h2');heading.textContent=txt('تفاصيل المنتج','Ürün detayları');description.before(section);section.append(heading,description);const controls=productInfo.querySelector('.actions');if(controls)controls.after(section);}
    if(!productInfo.querySelector('.boutique-rating')&&OGBoutique.rating(p)){const rating=document.createElement('div');rating.innerHTML=OGBoutique.rating(p);productInfo.querySelector('.boutique-product-title')?.after(rating);}
@@ -141,7 +142,7 @@
   const info=document.querySelector('.info');
   if(info&&!info.querySelector('.boutique-accordion')){
    const host=document.createElement('div');
-   host.innerHTML='<details class="boutique-accordion"><summary>'+txt('معلومات التوصيل','Teslimat bilgileri')+'</summary><p>'+txt('اختر الولاية والمنطقة في السلة لتظهر أجرة التوصيل والإجمالي قبل تثبيت الطلب.','Siparişi onaylamadan önce sepetten il ve ilçeyi seçerek teslimat ücretini ve toplamı görebilirsin.')+'</p></details><details class="boutique-accordion"><summary>'+txt('الاستبدال والاسترجاع','Değişim ve iade')+'</summary><p>'+txt('تواصل مع خدمة العملاء لمعرفة شروط الاستبدال والاسترجاع للمنتج قبل الطلب.','Sipariş öncesinde bu ürünün değişim ve iade koşulları için müşteri hizmetlerine ulaşabilirsin.')+' <a href="'+WA+'">WhatsApp</a></p></details><details class="boutique-accordion"><summary>'+txt('تقييم المتجر على Google','Müşteri yorumları')+'</summary><p><a href="https://g.page/r/CRAfNQ9SrlvSEAE/review" target="_blank" rel="noopener">'+txt('اطّلع على تقييمات المتجر على Google','Google mağaza yorumlarını gör')+'</a></p></details>';
+   host.innerHTML='<details class="boutique-accordion"><summary>'+txt('معلومات التوصيل','Teslimat bilgileri')+'</summary><p>'+txt('نخفي اسمك عن المستلم، ونرفق رسالتك الشخصية، ونرسل لك صورة الهدية قبل الشحن حسب اختيارك مجاناً.','Siparişi onaylamadan önce sepetten il ve ilçeyi seçerek teslimat ücretini ve toplamı görebilirsin.')+'</p></details><details class="boutique-accordion"><summary>'+txt('الاستبدال والاسترجاع','Değişim ve iade')+'</summary><p>'+txt('تواصل مع خدمة العملاء لمعرفة شروط الاستبدال والاسترجاع للمنتج قبل الطلب.','Sipariş öncesinde bu ürünün değişim ve iade koşulları için müşteri hizmetlerine ulaşabilirsin.')+' <a href="'+WA+'">WhatsApp</a></p></details><details class="boutique-accordion"><summary>'+txt('تقييم المتجر على Google','Müşteri yorumları')+'</summary><p><a href="https://g.page/r/CRAfNQ9SrlvSEAE/review" target="_blank" rel="noopener">'+txt('اطّلع على تقييمات المتجر على Google','Google mağaza yorumlarını gör')+'</a></p></details>';
    info.append(host);
   }
  }

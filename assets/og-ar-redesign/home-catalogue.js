@@ -13,7 +13,7 @@
  const colorKeys=['bg','surface','primary','secondary','text','muted','accent','onPrimary'];
  const colorStyle=colors=>colorKeys.filter(k=>/^#[0-9a-fA-F]{6}$/.test(colors?.[k]||'')).map(k=>'--home-'+k+':'+colors[k]).join(';');
  function applyHomeColors(meta){window.OGBoutique?.applyPalette(meta);const el=document.documentElement;for(const key of colorKeys)el.style.removeProperty('--home-'+key);el.toggleAttribute('data-home-colors',Boolean(meta?.customColors));if(meta?.customColors)for(const key of colorKeys)if(/^#[0-9a-fA-F]{6}$/.test(meta.colors?.[key]||''))el.style.setProperty('--home-'+key,meta.colors[key]);}
- const money=v=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0}).format(Number(v||0))+' ₺';
+ const money=v=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(Number(v||0))+' ₺';
  const categories=p=>{const raw=p?.categories??p?.category??[];return (Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[]).map(x=>String(x).trim()).filter(Boolean)};
  let catalogue=[],categoryRows=[],homeLayout=null;
  let favorites=new Set();
@@ -54,12 +54,14 @@
  function bindFavoriteButtons(host){host?.querySelectorAll('[data-favorite-id]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavorite(btn.dataset.favoriteId,btn)}));}
  function renderCollections(){
   if(!window.OGHomeLayout)return;
+  const seen=new Set();
   const hosts={featured:['homeFeaturedProducts','personalized'],personalized:['homePersonalizedProducts','homePersonalizedSection'],flowers:['homeFlowersProducts','homeFlowersSection']};
   for(const section of OGHomeLayout.sections(homeLayout)){
    const ids=hosts[section.key];if(!ids)continue;
    const host=$(ids[0]),el=$(ids[1]);if(!host||!el)continue;
    const bestsellers=section.key==='featured'&&section.selection==='featured'&&section.enabled!==false?catalogue.filter(p=>p.storefront?.isBestseller || (Array.isArray(p.categories) ? p.categories : String(p.category||'').split(',')).includes('cat_cd93d32f-d427-4542-aad7-f1958012c278')):[];
-   const products=bestsellers.length?bestsellers.slice(0,Math.max(1,Math.min(24,Number(section.limit)||6))):OGHomeLayout.select(section,catalogue,categoryRows,c=>window.OGBoutique?.role(c));
+   const candidates=bestsellers.length?bestsellers.slice(0,Math.max(1,Math.min(24,Number(section.limit)||6))):OGHomeLayout.select(section,catalogue,categoryRows,c=>window.OGBoutique?.role(c));
+   const products=candidates.filter(p=>!seen.has(p.id));if(section.enabled!==false)products.forEach(p=>seen.add(p.id));
    if(section.key==='featured'){const featured=document.getElementById('personalized');if(featured) featured.dataset.ogBestsellers=String(bestsellers.length>0);}
    el.hidden=section.enabled===false||!products.length;const cards=products.map(productCard).join('');if(host.innerHTML!==cards){host.innerHTML=cards;bindFavoriteButtons(host);}
    const link=el.querySelector('.pink-section-head a');if(link){const category=section.selection==='category'?section.categoryKey:section.selection==='flowers'?categoryRows.find(c=>window.OGBoutique?.role(c)==='flowers')?.key:null;link.href='/products/?'+(language==='tr'?'lang=tr&':'')+(category?'category='+encodeURIComponent(category):'');}
@@ -75,7 +77,14 @@
   try{
    const r=await fetch(API+'/api/store/products',{cache:'no-store'}),d=await r.json();
    if(!r.ok||!Array.isArray(d.products))throw new Error('products');
-   const products=(window.OGCatalogContent?.products(d.products)||d.products).filter(p=>p&&p.orderable!==false&&p.hasImage);catalogue=products;renderCollections();renderCategoryDrawer();window.OGHomeDiscovery?.mountProducts(products);
+   const products=(window.OGCatalogContent?.products(d.products)||d.products).filter(p=>p&&p.orderable!==false&&p.hasImage);catalogue=products;
+   const choices=$('giftChoices');
+   if(choices&&window.giftSelections){
+    const groups=giftSelections(products);
+    choices.innerHTML=groups.map(({key,title,available})=>'<a href="/products/?occasion='+key+'"><img alt="" width="140" height="140" loading="lazy" '+OGImages.product(available[0],'140px')+'><span>'+esc(title)+'</span></a>').join('');
+    $('giftOccasions').hidden=!groups.length;
+   }
+   renderCollections();renderCategoryDrawer();window.OGHomeDiscovery?.mountProducts(products);
    document.querySelectorAll('.og-discovery-product').forEach(link=>{
     const p=products.find(item=>link.pathname===href(item.id));
     if(p){link.outerHTML=productCard(p)}

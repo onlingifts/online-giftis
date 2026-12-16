@@ -21,7 +21,7 @@ test('Arabic retail flow stays offline, preserves edits, and only confirms an ac
     const data={
      products:{products:[{id:10,name:'هدية اختبار',categories:['kids'],price:100,stockQuantity:5,orderable:true,storefront:{},customizationType:'none'}]},
      categories:{categories:[{nameAr:'الأطفال',key:'kids'}]},
-     config:{config:{deliveryFee:20,codFee:5,bankConfigured:false}},
+     config:{config:{freeDelivery:true,giftServices:true,deliveryFee:0,codFee:5,bankConfigured:false}},
      account:{customer:{id:'fixture',displayName:'اختبار'},benefits:{}},
      'ar/recipients':{recipients:[]},notifications:{notifications:[]},
      'ar/order-history':{orders:[],summary:{orderCount:0,deliveredCount:0}}
@@ -30,7 +30,7 @@ test('Arabic retail flow stays offline, preserves edits, and only confirms an ac
     if(key==='ar/orders'){
      requests.push(req.postDataBuffer().toString());
      if(requests.length===1)return route.fulfill({headers,status:409,json:{error:'تغير المخزون'}});
-     return route.fulfill({headers,status:201,json:{order:{orderNumber:'LOCAL-1',total:125,saleTotal:100,deliveryFee:20,codFee:5,paymentMethod:'cod'}}});
+     return route.fulfill({headers,status:201,json:{order:{orderNumber:'LOCAL-1',total:105,saleTotal:100,deliveryFee:0,codFee:5,paymentMethod:'cod'}}});
     }
     return route.fulfill({headers,json:data[key]||{}});
    });
@@ -44,6 +44,15 @@ test('Arabic retail flow stays offline, preserves edits, and only confirms an ac
    assert.equal(await page.isVisible('.checkout-costs'),false);
    await page.click('#checkoutNext');
    assert.equal(await page.locator('#checkoutCity option').count(),82);
+   await page.fill('#ogGift','<em>هدية</em>');
+   await page.locator('#ogHide').check();
+   await page.locator('#ogPhoto').check();
+   await page.reload();
+   await page.waitForSelector('#cartModal.open');
+   await page.click('#checkoutNext');
+   assert.equal(await page.inputValue('#ogGift'),'<em>هدية</em>');
+   assert.equal(await page.isChecked('#ogHide'),true);
+   assert.equal(await page.isChecked('#ogPhoto'),true);
    await page.fill('#checkoutPhone','05550000000');
    await page.fill('#checkoutName','تجربة محلية');
    await page.selectOption('#checkoutCity',{index:1});
@@ -56,7 +65,7 @@ test('Arabic retail flow stays offline, preserves edits, and only confirms an ac
    await page.locator('#ogPreview button').last().click();
    assert.equal(await page.inputValue('#ogGift'),'<em>هدية</em>');
    await page.click('#checkoutNext');
-   assert.match(await page.innerText('#checkoutGrandTotal'),/125/);
+   assert.match(await page.innerText('#checkoutGrandTotal'),/105/);
    await page.click('#checkoutSubmit');
    await page.waitForSelector('#checkoutResult.err');
    assert.equal(await page.isVisible('#orderSuccessModal'),false);
@@ -64,7 +73,8 @@ test('Arabic retail flow stays offline, preserves edits, and only confirms an ac
    await page.waitForSelector('#orderSuccessModal.open');
    assert.equal(await page.innerText('#orderSuccessNumber'),'LOCAL-1');
    assert.equal(requests.length,2);
-   assert.match(requests[1],/رسالة الإهداء/);
+   assert.ok(requests[1].includes('"giftServices":{"message":"<em>هدية</em>","hideSender":true,"photoBeforeShipping":true'));
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('ar-gift-draft-v1')),null);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    assert.deepEqual(errors,[]);
    await page.close();

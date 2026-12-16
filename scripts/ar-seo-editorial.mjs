@@ -39,7 +39,7 @@ function render(title,path,description,body,indexable=true){
     '<meta name="description" content="'+escape(description)+'"><meta name="robots" content="'+(indexable?"index,follow":"noindex,follow")+'">'+
     '<link rel="canonical" href="'+escape(canonical)+'"><link rel="alternate" hreflang="ar" href="'+escape(canonical)+'">'+
     '<style>body{margin:0;background:#f8f5f4;color:#2d2224;font:17px/1.85 system-ui,sans-serif}header{background:#411424;color:white}nav,main{max-width:720px;margin:auto;padding:22px}nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:white}main{background:white;padding:min(6vw,48px);margin-block:25px;border-radius:16px}h1{line-height:1.4;font-size:clamp(2rem,5vw,3rem);color:#541e31}a{color:#691f3d}li{margin-block:10px}</style>'+
-    '<script defer src="/assets/og-ar-redesign/storefront.js?v=13"></script></head><body><header><nav aria-label="التنقل"><a href="/">Online Gifts</a><a href="/products/">المنتجات</a><a href="/occasions/">المناسبات</a><a href="/blog/">المدونة</a></nav></header>'+
+    '<script defer src="/assets/og-ar-redesign/storefront.js?v=gifts-1216c"></script></head><body><header><nav aria-label="التنقل"><a href="/">Online Gifts</a><a href="/products/">المنتجات</a><a href="/occasions/">المناسبات</a><a href="/blog/">المدونة</a></nav></header>'+
     '<main><h1>'+escape(title)+"</h1>"+body+"</main></body></html>\n";
 }
 function write(root,path,html){

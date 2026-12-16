@@ -51,8 +51,20 @@
  const subtotal=el('div',null,'checkout-cost-row');
  subtotal.innerHTML='<span>إجمالي المنتجات</span><strong data-og-money></strong>';costs.prepend(subtotal);
  const fields=body.querySelector('.checkout-grid');
- fields.insertAdjacentHTML('beforeend','<label class="field full">رسالة إهداء مجانية<textarea id="ogGift" maxlength="250"></textarea></label><label class="field full"><span><input type="checkbox" id="ogHide"> أطلب إخفاء اسم المرسل إن أمكن وفق متطلبات الشحن</span></label>');
+ fields.insertAdjacentHTML('beforeend','<label class="field full">رسالة إهداء مجانية<textarea id="ogGift" maxlength="250"></textarea></label><label class="field full"><span><input type="checkbox" id="ogHide"> أطلب إخفاء اسم المرسل عن المستلم (مجاني)</span></label><label class="field full"><span><input type="checkbox" id="ogPhoto"> أطلب صورة الهدية قبل إرسالها (مجاني)</span></label><p class="field full">لتنسيق تاريخ أو ساعة وصول الهدية، <a href="https://wa.me/message/LR3NY7SMCEM3B1/" target="_blank" rel="noopener noreferrer">تواصل معنا عبر واتساب</a>.</p>');
  $('checkoutNotes').maxLength=500;
+ const draft='ar-gift-draft-v1';
+ window.clearGiftDraft=()=>{try{sessionStorage.removeItem(draft)}catch{}};
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(draft)||'{}');
+  $('ogGift').value=String(saved.message||'').slice(0,250);
+  $('ogHide').checked=saved.hideSender===true;
+  $('ogPhoto').checked=saved.photoBeforeShipping===true;
+ }catch{}
+ function saveGift(){
+  try{sessionStorage.setItem(draft,JSON.stringify({message:$('ogGift').value,hideSender:$('ogHide').checked,photoBeforeShipping:$('ogPhoto').checked}))}catch{}
+ }
+ for(const id of ['ogGift','ogHide','ogPhoto'])$(id).addEventListener('input',saveGift);
  const recipient=()=>['Name','Phone','City','District','Address'].map(k=>$('checkout'+k).value.trim()).join(' · ');
  function itemsIn(host,items,files){
   items.forEach((item,i)=>{
@@ -109,7 +121,7 @@
   const support=el('a','تواصل عبر واتساب');support.href='https://wa.me/message/LR3NY7SMCEM3B1/';
   const home=el('a','الرئيسية');home.href='/';receipt.append(support,home);
   $('orderSuccessTrack').href='/track/#'+encodeURIComponent(order.orderNumber);
-  $('ogGift').value='';$('ogHide').checked=false;$('checkoutNotes').value='';
+  window.clearGiftDraft();$('ogGift').value='';$('ogHide').checked=false;$('ogPhoto').checked=false;$('checkoutNotes').value='';
   requestAnimationFrame(()=>{$('orderSuccessModal').querySelectorAll('.sheet,.sheet-body').forEach(x=>x.scrollTop=0)});
  };
  const shortcuts=el('nav',null,'og-directory');

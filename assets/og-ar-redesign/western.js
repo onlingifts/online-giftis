@@ -144,7 +144,7 @@
       box.className='wu';
       select=element('select');
       select.setAttribute('aria-label','عملة الحوالة');
-      for(const code of Object.keys(config.currencies))select.add(new Option(code,code));
+      for(const code of ['TRY','USD','EUR'].filter(code=>config.currencies[code]>0))select.add(new Option(code,code));
       select.onchange=radio.onchange;
       summary=element('div');
       box.append(element('strong','عملة الحوالة'),select,summary);
