@@ -75,8 +75,10 @@
   layout.apply = (settings, doc, language) => {
     const tiles = doc.querySelector('.og-red-categories');
     if (!tiles) return apply(settings, doc, language);
-    const { hero, ...sectionSettings } = settings ?? {};
-    apply(sectionSettings, doc, language);
+    // Honour manual selections, titles, links and ordering set by the store owner.
+    const section=settings?.sections?.find(row=>row.key==='featured');
+    apply(settings,doc,language);
+    if(section&&section.selection!=='featured')return;
     const featured = doc.getElementById('personalized');
     if (featured?.parentElement === tiles.parentElement) tiles.after(featured);
     if (featured && !featured.hidden) {

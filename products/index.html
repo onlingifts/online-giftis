@@ -1188,10 +1188,20 @@ function publishCatalog(){
  window.OGJourney.catalog=detail;
  window.dispatchEvent(new CustomEvent('og-catalog-ready',{detail}));
 }
+async function requestCategories(){
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const response=await fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(15000)});
+   if(response.ok)return await response.json();
+   if(response.status<500)return null;
+  }catch{}
+  if(!attempt)await new Promise(resolve=>setTimeout(resolve,700));
+ }
+ return null;
+}
 function refreshCategorySettings(){
  if(pendingCategories||Date.now()-lastCategoryLoad<5000)return pendingCategories;
- pendingCategories=fetch(API+'/api/store/categories?ts='+Date.now(),{cache:'no-store',signal:catalogSignal(10000)})
- .then(r=>r.ok?r.json():null).then(data=>{
+ pendingCategories=requestCategories().then(data=>{
   if(!Array.isArray(data?.categories))return;
   state.categoryMeta=Object.fromEntries(data.categories.map(c=>[c.key,c]));
   state.categoryOrder=data.categories.map(c=>c.key);

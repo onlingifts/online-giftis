@@ -194,8 +194,18 @@
   try{
    if(!id)throw new Error('missing_product_id');
    const signal=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
-   const categoryRequest=fetch(API+'/api/store/categories',{cache:'no-store',signal:signal(8000)})
-    .then(r=>r.ok?r.json():null).then(data=>{
+   async function directory(){
+    const arabic=currentLang==='ar';
+    for(let i=0;i<(arabic?2:1);i++){
+     try{
+      const response=await fetch(API+'/api/store/categories',{cache:'no-store',signal:signal(arabic?15000:8000)});
+      if(response.ok)return await response.json();
+      if(response.status<500)return null;
+     }catch{}
+     if(arabic&&!i&&typeof setTimeout==='function')await new Promise(resolve=>setTimeout(resolve,700));
+    }
+   }
+   const categoryRequest=directory().then(data=>{
      if(!Array.isArray(data?.categories))return;
      categoryMeta=Object.fromEntries(data.categories.map(c=>[c.key,c]));
      if(currentLang==='ar'&&window.dispatchEvent){

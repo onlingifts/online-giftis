@@ -155,12 +155,18 @@
   });
   // Each page publishes its own public API response, even if it arrived before this script.
   const links=header.querySelector('#ogStoreCategories');
-  function syncDirectory(rows){
+  const directoryKey='og-ar-directory-v1';
+  function syncDirectory(rows,remember=true){
     if(!Array.isArray(rows)||!rows.length)return;
+    const active=rows.filter(r=>r?.key&&r.isActive!==false);
+    if(remember)try{
+      const names=active.map(({key,nameAr,sortOrder})=>({key,nameAr,sortOrder}));
+      sessionStorage.setItem(directoryKey,JSON.stringify({time:Date.now(),names}));
+    }catch{}
     const nav=categoryDialog.querySelector('nav');
     links.replaceChildren(links.firstElementChild);
     nav.replaceChildren();
-    for(const row of rows.filter(r=>r?.key&&r.key!=='all').sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))){
+    for(const row of active.filter(r=>r.key!=='all').sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))){
       const link=document.createElement('a');
       link.href=shop+'category='+encodeURIComponent(row.key);
       link.textContent=row.nameAr||categories.find(c=>c[1]==='category='+row.key)?.[0]||'هدايا';
@@ -183,6 +189,11 @@
       else a.removeAttribute('aria-current');
     }
   }
+  // Reuse only public link labels during navigation. Fresh data replaces them.
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(directoryKey));
+    if(saved&&Date.now()-saved.time<120000)syncDirectory(saved.names,false);
+  }catch{}
   syncDirectory(window.OGStoreCategories||window.OGJourney?.catalog?.categories);
   window.addEventListener('og-directory-ready',()=>syncDirectory(window.OGStoreCategories));
   window.addEventListener('og-catalog-ready',e=>syncDirectory(e.detail.categories));
