@@ -185,15 +185,29 @@ for(const file of readdirSync(IMAGE_DIR)){
   if(id&&!activeIds.has(id)) rmSync(join(IMAGE_DIR,file),{force:true});
 }
 
+// Keep the contact links available even when older storefront scripts are cached.
+function readCompanyLinks(file) {
+  const home = readFileSync(file, 'utf8');
+  const block = home.match(/<section class="og-company">[\s\S]*?<\/section>/);
+  if (!block) throw new Error('Missing company links in '+file);
+  return block[0];
+}
+const profiles = {ar:readCompanyLinks('index.html'),tr:readCompanyLinks('tr/index.html')};
+function withCompanyLinks(html, lang) {
+  if (html.includes('class="og-company"') || !html.includes('</footer>')) return html;
+  return html.replace('</head>', '<link rel="stylesheet" href="/assets/company-links.css"></head>')
+    .replace('</footer>', () => profiles[lang]+'</footer>');
+}
+
 mkdirSync('tr/products',{recursive:true});
 for(const entry of readdirSync('tr/products',{withFileTypes:true}))if(entry.isDirectory()&&/^\d+$/.test(entry.name))rmSync(join('tr/products',entry.name),{recursive:true,force:true});
 for(const p of products){
   const dir=join('products',String(p.id));
   mkdirSync(dir,{recursive:true});
-  writeFileSync(join(dir,'index.html'),pageFor(p).replace('</main>',relatedProductLinks(p,products,'ar')+'</main>'));
+  writeFileSync(join(dir,'index.html'),withCompanyLinks(pageFor(p),'ar').replace('</main>',relatedProductLinks(p,products,'ar')+'</main>'));
   if(hasTurkish(p)){
     const trDir=join('tr/products',String(p.id));mkdirSync(trDir,{recursive:true});
-    writeFileSync(join(trDir,'index.html'),turkishProductPage(p,themeInfo(productCategory(p))).replace('</main>',relatedProductLinks(p,products,'tr')+'</main>'));
+    writeFileSync(join(trDir,'index.html'),withCompanyLinks(turkishProductPage(p,themeInfo(productCategory(p))),'tr').replace('</main>',relatedProductLinks(p,products,'tr')+'</main>'));
   }
 }
 
@@ -205,6 +219,8 @@ try{
 const searchPaths=generateSearchPages(products);
 const editorialUrls=await generateArabicEditorial();
 const staticUrls=[
+  [SITE+'/contact/',0.7,'monthly'],
+  [SITE+'/tr/contact/',0.7,'monthly'],
   ...editorialUrls,
   ...searchPaths.map(path=>[SITE+path,0.8,'weekly']),
   [SITE+'/',1.0,'daily'],
