@@ -1222,7 +1222,7 @@ async function loadProducts(){
  const notice=document.createElement('div');notice.className='products-state';notice.setAttribute('role','status');
  notice.textContent=txt('جاري تحميل المنتجات...','Ürünler yükleniyor...');
  // The generated links can still be browsed while prices and stock are verified.
- if(state.category!=='all'||state.search||state.favoritesOnly||state.saleOnly||state.bestsellersOnly||/([?&])(for|maxPrice|available)=/.test(location.search))grid.replaceChildren();
+ if(state.category!=='all'||state.search||state.favoritesOnly||state.saleOnly||state.bestsellersOnly||/([?&])(for|maxPrice|available|occasion)=/.test(location.search))grid.replaceChildren();
  grid.before(notice);
  refreshCategorySettings();
  try{
