@@ -281,11 +281,11 @@
   observe.observe(document.body,{childList:true,characterData:true,subtree:true});
   async function exchangeRates() {
     const cache='og-ar-ecb-v2';
-    const valid=q=>q?.source==='ECB'&&q.currencies?.USD>0&&Number.isFinite(q.currencies.USD)&&Math.abs(Date.now()-Date.parse(q.date))<5*86400000;
+    const valid=q=>q?.source==='ECB'&&q.currencies?.USD>0&&Number.isFinite(q.currencies.USD)&&Date.parse(q.date)<=Date.now()&&Date.now()-Date.parse(q.date)<5*86400000;
     let quote;
     try{quote=JSON.parse(stored(cache))}catch{}
     if(!valid(quote)||!(Math.abs(Date.now()-quote.time)<3600000)){
-      const response=await fetch('https://api.onlinegiftis.com/api/store/ar/rates',{signal:AbortSignal.timeout(9000)});
+      const response=await fetch('https://api.onlinegiftis.com/api/store/ar/rates',{signal:AbortSignal.timeout(30000)});
       if(!response.ok)throw Error('Exchange rates unavailable');
       quote=await response.json();
       if(!valid(quote))return {TRY:1};
@@ -295,9 +295,20 @@
     return {TRY:1,USD:quote.currencies.USD};
   }
   currency.querySelector('option[value=USD]').disabled=true;
-  exchangeRates().catch(()=>({TRY:1})).then(values=>{
-    rates=values;
+  let fetching=false,lastAttempt=0;
+  async function refreshRates(){
+    if(fetching||Date.now()-lastAttempt<(rates.USD?3600000:15000))return;
+    fetching=true;
+    lastAttempt=Date.now();
+    try{rates=await exchangeRates()}catch{rates={TRY:1}}
+    finally{fetching=false}
     currency.querySelector('option[value=USD]').disabled=!rates.USD;
+    if(!rates.USD)currency.title='سعر الدولار غير متاح الآن. سنعيد المحاولة عند فتح قائمة العملات.';
     setCurrency(stored(preferences)==='USD'?'USD':'TRY');
-  });
+  }
+  currency.addEventListener('pointerdown',refreshRates);
+  currency.addEventListener('focus',refreshRates);
+  window.addEventListener('online',refreshRates);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRates()});
+  refreshRates();
 })();

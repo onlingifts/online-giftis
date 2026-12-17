@@ -92,6 +92,6 @@ else onReady();
  const lang=new URLSearchParams(location.search).get('lang');
  if(document.documentElement.lang!=='ar'||['tr','en'].includes(lang)||/^\/(tr|en|admin)(\/|$)/.test(location.pathname)) return;
  const script=document.createElement('script');
- script.src='/assets/og-ar-redesign/storefront.js?v=gifts-1216c';
+ script.src='/assets/og-ar-redesign/storefront.js?v=gifts-1216d';
  document.head.append(script);
 })();
