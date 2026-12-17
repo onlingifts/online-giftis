@@ -5,14 +5,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 const read = p => readFileSync(p,'utf8');
 const brand = 'Online Giftis';
 const url = 'https://onlinegiftis.com/';
-const social = [
-  'https://www.instagram.com/onlinegiftis/',
-  'https://www.facebook.com/onlayinn',
-  'https://www.tiktok.com/@onlinegiftis',
-  'https://www.instagram.com/online.giftis.tr/',
-  'https://www.facebook.com/onlayinn.tr/',
-  'https://www.tiktok.com/@onlinegiftis.tr'
-];
+const social = ["https://www.facebook.com/onlayinn","https://www.tiktok.com/@onlinegiftis"];
 const schema = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map(([,text]) => JSON.parse(text));
 
@@ -34,8 +27,8 @@ test('Arabic and Turkish About pages link to the right official profiles', () =>
   const tr=read('tr/about/index.html');
   assert.match(ar,/Online Giftis/);
   assert.match(tr,/Online Giftis/);
-  for(const profile of social.slice(0,3)) assert.ok(ar.includes(profile),profile);
-  for(const profile of social.slice(3)) assert.ok(tr.includes(profile),profile);
+  for(const profile of social) assert.ok(ar.includes(profile),profile);
+  for(const profile of social) assert.ok(tr.includes(profile),profile);
   assert.ok(!/instagram\.com\/telef98|tiktok\.com\/@on_gift/.test(ar),'No legacy social links');
 });
 
@@ -61,4 +54,14 @@ test('official ChatGPT search crawler and general web crawlers can access public
   assert.match(text,/User-agent:\s*OAI-SearchBot\s*\nAllow:\s*\//i);
   assert.match(text,/User-agent:\s*\*\s*\nAllow:\s*\//i);
   assert.ok(text.includes(url+'sitemap.xml'));
+});
+
+test('official links open in independent tabs on all store entry pages', () => {
+  for (const base of ['', 'tr/']) for (const page of ['','products/','about/','contact/']) {
+    const html = read(base+page+'index.html');
+    const footer = html.split('<footer')[1].split('</footer>')[0];
+    for (const url of [...social, 'https://wa.me/message/LR3NY7SMCEM3B1/', 'https://g.page/r/CRAfNQ9SrlvSEAE/review', 'https://onlinegiftis.com/']) {
+      assert.ok(footer.includes('href="'+url+'" target="_blank" rel="noopener noreferrer"'), base+page+url);
+    }
+  }
 });

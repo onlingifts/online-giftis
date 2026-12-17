@@ -35,3 +35,12 @@
  }
  load()
 })();
+
+;(() => {
+  const footer = document.querySelector('body > footer');
+  if (!footer || footer.querySelector('.og-company') || document.querySelector('script[data-company-footer]')) return;
+  const script = document.createElement('script');
+  script.dataset.companyFooter = '';
+  script.src = '/assets/company-footer.js';
+  document.head.append(script);
+})();

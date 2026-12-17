@@ -1,0 +1,8 @@
+
+body .og-company{display:block;box-sizing:border-box;max-width:650px;width:100%;margin:18px auto;padding:16px 10px;border:1px solid #d6ad68;border-radius:16px;background:#500e23;text-align:center}
+body .og-company>b{display:block;color:#ffe1a2;font:bold 16px/1.6 Arial,sans-serif;margin-bottom:12px}
+body .og-company>div{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+html body .og-company>div>a{display:inline-flex!important;box-sizing:border-box;align-items:center;justify-content:center;min-height:44px;min-width:44px;width:auto;height:auto;gap:8px;margin:0;padding:0;border:1px solid #d9af69;border-radius:12px;background:#731c36;color:white!important;font:bold 15px/1.5 Arial,sans-serif!important;text-decoration:none;opacity:1}
+html body .og-company>div>a:nth-child(n+4){padding:4px 10px}
+body .og-company svg{width:23px;height:23px;flex:none}
+html body .og-company>div>a:is(:hover,:focus-visible){background:#8a2647;outline:2px solid #ffe1a2;outline-offset:2px}

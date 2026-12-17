@@ -95,3 +95,12 @@ else onReady();
  script.src='/assets/og-ar-redesign/storefront.js?v=gifts-1216d';
  document.head.append(script);
 })();
+
+;(() => {
+  const footer = document.querySelector('body > footer');
+  if (!footer || footer.querySelector('.og-company') || document.querySelector('script[data-company-footer]')) return;
+  const script = document.createElement('script');
+  script.dataset.companyFooter = '';
+  script.src = '/assets/company-footer.js';
+  document.head.append(script);
+})();
