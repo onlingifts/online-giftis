@@ -2,15 +2,6 @@
 <rss version="2.0" xml:lang="tr" xmlns:g="http://base.google.com/ns/1.0"><channel>
 <title>Online Gifts</title><link>https://onlinegiftis.com/</link><description>Türkiye için Türkçe mağaza ürünleri</description>
     <item>
-      <g:id>179</g:id>
-      <g:title>Kişiye Özel Yazılı 25 Güllü Buket</g:title>
-      <g:description>Kişiye Özel Yazılı 25 Güllü Buket, siparişinizde ilettiğiniz kişiselleştirme bilgilerine göre hazırlanır. Ürün görsellerini ve seçenekleri inceleyerek sipariş verebilirsiniz.</g:description>
-      <g:link>https://onlinegiftis.com/tr/products/179/</g:link>
-      <g:image_link>https://api.onlinegiftis.com/api/store/products/image?id=179&amp;v=2026-11-26%2017%3A29%3A24</g:image_link>
-      <g:availability>in_stock</g:availability>
-      <g:price>2000.00 TRY</g:price>
-    </item>
-    <item>
       <g:id>145</g:id>
       <g:title>İsme Özel Tavana Yansıtan Gece Lambası</g:title>
       <g:description>İsme Özel Tavana Yansıtan Gece Lambası, hediye ve günlük kullanım için sunulan şık bir üründür. Güncel stok ve ürün seçeneklerini sayfadan inceleyebilirsiniz.</g:description>
@@ -249,7 +240,7 @@
       <g:title>Altın Kaplama Gümüş Kolye</g:title>
       <g:description>Altın Kaplama Gümüş Kolye, siparişinizde ilettiğiniz kişiselleştirme bilgilerine göre hazırlanır. Ürün görsellerini ve seçenekleri inceleyerek sipariş verebilirsiniz.</g:description>
       <g:link>https://onlinegiftis.com/tr/products/193/</g:link>
-      <g:image_link>https://api.onlinegiftis.com/api/store/products/image?id=193&amp;v=2026-12-13%2006%3A14%3A43</g:image_link>
+      <g:image_link>https://api.onlinegiftis.com/api/store/products/image?id=193&amp;v=2026-12-18%2010%3A51%3A15</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>2500.00 TRY</g:price>
     </item>
