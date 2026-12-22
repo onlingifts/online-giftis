@@ -13,6 +13,7 @@ for(let id of ids){
  if(id!=='heart')await page.locator('#ogDesignPhoto').setInputFiles('assets/design-frames/round.webp');
  await page.waitForFunction(()=>document.querySelector('#ogBackdrop').naturalWidth>0);
  await page.waitForTimeout(350);
+ console.log(width,id,await page.locator('#ogFrame').evaluate(x=>[x.clientWidth,x.closest('.og-design-panel').scrollWidth,x.closest('.og-design-panel').clientWidth]));
  assert(await page.locator('#ogFrame').evaluate(x=>x.clientWidth>100&&x.closest('.og-design-panel').scrollWidth<=x.closest('.og-design-panel').clientWidth+1));
  await page.locator('#ogFrame').screenshot({path:id+width+'.png'});
  await page.locator('#ogDesignApply').click();await page.waitForFunction(()=>window.saved,null,{timeout:3000});

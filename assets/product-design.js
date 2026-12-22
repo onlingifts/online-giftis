@@ -165,6 +165,10 @@ function open(product,onSave){
 }
 const css=node('style');
 css.textContent=`
+.og-design-panel *{box-sizing:border-box;min-width:0}
+.og-design-panel [hidden]{display:none!important}
+.og-design-header h2{overflow-wrap:anywhere}
+.og-design-panel .og-design-tools input{max-width:100%}
 .og-design-overlay[hidden]{display:none!important}
 .og-design-overlay{position:fixed;z-index:999999;inset:0;background:rgba(17,12,17,.72);display:flex;align-items:center;justify-content:center;padding:12px}
 .og-design-panel{width:min(790px,100%);max-height:94vh;overflow:auto;border-radius:22px;background:white;color:#241b1c;box-shadow:0 22px 80px #0005}
@@ -183,7 +187,7 @@ css.textContent=`
 #ogDesignApply:disabled{opacity:.5}
 .og-design-open{overflow:hidden}
 .og-design-trigger{display:block;margin:9px 0;border:1px solid #ba8b94;background:#fff1f4;color:#7a2f46;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer}
-@media(max-width:640px){.og-design-body{grid-template-columns:1fr}.og-design-header h2{font-size:18px}.og-design-actions{flex-direction:column-reverse}}
+@media(max-width:640px){.og-design-body{grid-template-columns:minmax(0,1fr)}#ogFrame{grid-row:1}.og-design-header h2{font-size:18px}.og-design-actions{flex-direction:column-reverse}}
 `;
 document.head.appendChild(css);
 async function attachment(action,id,file){
