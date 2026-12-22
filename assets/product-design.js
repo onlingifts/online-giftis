@@ -22,11 +22,12 @@ function configureFrame(product){
  const [x,y,w,h]=activeFrame,pendant=template==='frame_pendant',heart=template==='frame_heart',mirror=template==='frame_clock'||template==='frame_round';
  const W=pendant?1536:1254,H=pendant?1024:1254;
  requiredText=product.requiresCustomizationText||['text','text_and_image'].includes(product.customizationType);
- requiredImage=product.requiresCustomizationImage||['image','text_and_image'].includes(product.customizationType);
+ requiredImage=template==='frame_round'||product.requiresCustomizationImage||['image','text_and_image'].includes(product.customizationType);
  $('ogDesignLabelText').textContent=t('الاسم أو العبارة','İsim veya yazı')+(requiredText?' *':'');
  $('ogDesignLabelPhoto').textContent=t('صورة التصميم','Tasarım fotoğrafı')+(requiredImage?' *':'');
  $('ogDesignTitle').textContent=productLabel;
- $('ogDesignNote').textContent=t('حرّك الصورة واضبط حجمها. يُرسل التصميم وحده دون صورة المنتج.','Görseli ayarlayın. Yalnızca tasarım gönderilir.');
+ $('ogDesignNote').textContent=t('اسحب الصورة بالماوس أو بإصبعك. كبّر وصغّر بالعجلة أو بإصبعين.','Fotoğrafı sürükleyin. İki parmakla veya tekerlekle yakınlaştırın.');
+ if(template==='frame_round')$('ogDesignNote').textContent+=t(' يُرفق ملف PDF دائري بقطر 18 سم دون الإطار.',' Çerçevesiz, 18 cm çaplı PDF eklenir.');
  box.style.aspectRatio=W+' / '+H;
  $('ogBackdrop').src='/assets/design-frames/'+template.slice(6)+'.webp';
  Object.assign(zone.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transform:heart?'rotate(-21deg)':'none',borderRadius:mirror?'50%':heart?'24%':'4%',clipPath:template==='frame_silver'?'polygon(0 0,24% 10%,50% 17%,78% 20%,100% 19%,100% 98%,75% 100%,49% 97%,23% 89%,0 78%)':'none',background:mirror?'#eeeae5':heart?'#fffefa':pendant?'linear-gradient(100deg,#ddd,#fafafa,#dcdcdc)':'linear-gradient(97deg,#bfa89a,#f7e8dc 9%,#d5bca9 38%,#f4decb 82%,#c7a994)'});
@@ -36,9 +37,10 @@ function configureFrame(product){
  resetFrame();
 }
 function resetFrame(){for(const input of $('ogAdjust').querySelectorAll('input'))input.value=input.defaultValue}
-function drawFrame(ctx,w,h,text){
+function drawFrame(ctx,w,h,text,printing=false){
  const mirror=template==='frame_round'||template==='frame_clock';
  ctx.clearRect(0,0,w,h);ctx.save();
+ if(printing||template==='frame_round'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
  if(mirror){ctx.beginPath();ctx.arc(w/2,h/2,w/2,0,2*Math.PI);ctx.clip()}
  ctx.translate(w/2,h/2);
  if(imageBitmap){
@@ -55,11 +57,74 @@ function drawFrame(ctx,w,h,text){
   ctx.font='bold '+Math.round(Math.min(length*.21,depth*.52))+'px Arial';
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction=/[\u0600-\u06ff]/.test(text)?'rtl':'ltr';
   const y=imageBitmap?depth*.22:0;
-  if(imageBitmap){ctx.strokeStyle='white';ctx.lineWidth=5;ctx.strokeText(text,0,y,length*.79)}
+  if(imageBitmap){ctx.strokeStyle='white';ctx.lineWidth=5*w/1200;ctx.strokeText(text,0,y,length*.79)}
   ctx.fillStyle='#231e1b';ctx.fillText(text,0,y,length*.79)
  }
  ctx.restore();
+ if(printing)return;
  const preview=$('ogArtwork');preview.width=w;preview.height=h;preview.getContext('2d').drawImage(ctx.canvas,0,0)
+}
+async function roundPrint(canvas){
+ const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.96));
+ if(!jpeg)throw Error('JPEG encoding failed');
+ const side=(180*72/25.4).toFixed(6);
+ const parts=[],offsets=[0];
+ let length=0;
+ function write(data){parts.push(data);length+=typeof data==='string'?data.length:data.size}
+ function object(id,body){offsets[id]=length;write(id+' 0 obj\n'+body+'\nendobj\n')}
+ write('%PDF-1.4\n');
+ object(1,'<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
+ object(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+ object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+side+' '+side+'] /Resources << /XObject << /Photo 4 0 R >> >> /Contents 5 0 R >>');
+ offsets[4]=length;
+ write('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n');
+ write(jpeg);write('\nendstream\nendobj\n');
+ const stream='q\n'+side+' 0 0 '+side+' 0 0 cm\n/Photo Do\nQ\n';
+ object(5,'<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ const start=length;
+ write('xref\n0 6\n0000000000 65535 f \n');
+ for(const pos of offsets.slice(1))write(String(pos).padStart(10,'0')+' 00000 n \n');
+ write('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+ return new File(parts,'mirror-18cm-'+Date.now()+'.pdf',{type:'application/pdf'});
+}
+function bindFrameGestures(){
+ const box=$('ogFrame'),points=new Map();
+ const input=k=>$('og'+k);
+ const read=k=>Number(input(k).value);
+ function gesture(){
+  const [a,b=a]=points.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+ }
+ function move(a,b,factor){
+  const rect=$('ogZone').getBoundingClientRect();
+  const zone=$('ogZone'),angle=template==='frame_heart'?21*Math.PI/180:0;
+  function local(p){
+   const x=p.x-rect.left-rect.width/2,y=p.y-rect.top-rect.height/2;
+   return [(x*Math.cos(angle)-y*Math.sin(angle))*100/zone.offsetWidth,(x*Math.sin(angle)+y*Math.cos(angle))*100/zone.offsetHeight];
+  }
+  const old=read('Size');
+  input('Size').value=old*factor;
+  const scale=read('Size')/old,from=local(a),to=local(b);
+  for(const [i,key] of ['X','Y'].entries())input(key).value=to[i]+(read(key)-from[i])*scale;
+  draw();
+ }
+ box.addEventListener('pointerdown',e=>{
+  if(!imageBitmap||e.button!==0||points.size>=2)return;
+  e.preventDefault();box.setPointerCapture(e.pointerId);
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});box.style.cursor='grabbing';
+ });
+ box.addEventListener('pointermove',e=>{
+  if(!points.has(e.pointerId)||!imageBitmap)return;
+  const a=gesture();points.set(e.pointerId,{x:e.clientX,y:e.clientY});const b=gesture();
+  move(a,b,a.d>3&&b.d>3?b.d/a.d:1);
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(event,e=>{points.delete(e.pointerId);if(!points.size)box.style.cursor='grab'});
+ box.addEventListener('wheel',e=>{
+  if(!imageBitmap||!e.deltaY)return;
+  e.preventDefault();const p={x:e.clientX,y:e.clientY};move(p,p,e.deltaY<0?1.08:1/1.08);
+ },{passive:false});
+ box.ondragstart=()=>false;
+ for(const k of ['X','Y','Size'])input(k).step='0.01';
 }
 function ensure(){
  if(overlay)return;
@@ -85,6 +150,7 @@ function ensure(){
    <div class="og-design-actions"><button type="button" id="ogDesignCancel"></button><button type="button" id="ogDesignApply"></button></div>
   </div>`;
  document.body.appendChild(overlay);
+ bindFrameGestures();
  $('ogAdjust').oninput=draw;
  $('ogDesignClose').onclick=close;
  $('ogDesignCancel').onclick=close;
@@ -110,6 +176,17 @@ function ensure(){
    if(template==='mirror_heart'&&!imageBitmap){alert(t('اختر الصورة اللي بدك تطبعها على المراية.','Aynaya basılacak fotoğrafı seçin.'));return}
    if(!label&&!imageBitmap){alert(t('أدخل نصًا أو اختر صورة للتصميم.','Tasarım için metin yazın veya görsel seçin.'));return}
    $('ogDesignApply').disabled=true;
+   if(template==='frame_round'){
+    const sheet=document.createElement('canvas'),save=resolveCallback;
+    sheet.width=sheet.height=2126;
+    drawFrame(sheet.getContext('2d'),2126,2126,label,true);
+    roundPrint(sheet).then(async file=>{
+     if(save!==resolveCallback)return;
+     await save(file,label);
+     if(save===resolveCallback)close();
+    }).catch(()=>alert(t('تعذر إرفاق ملف الطباعة. أعد المحاولة.','PDF eklenemedi. Tekrar deneyin.'))).finally(()=>{$('ogDesignApply').disabled=false});
+    return;
+   }
    canvas.toBlob(async blob=>{
     $('ogDesignApply').disabled=false;
     if(!blob){alert(t('تعذر حفظ التصميم.','Tasarım kaydedilemedi.'));return}
@@ -165,6 +242,8 @@ function open(product,onSave){
 }
 const css=node('style');
 css.textContent=`
+#ogFrame{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#ogFrame img{pointer-events:none}
 .og-design-panel *{box-sizing:border-box;min-width:0}
 .og-design-panel [hidden]{display:none!important}
 .og-design-header h2{overflow-wrap:anywhere}
