@@ -1,0 +1,19 @@
+name: Product preview templates
+on:
+  pull_request:
+    paths:
+      - 'assets/product-design.js'
+      - 'assets/product-page.js'
+      - 'assets/design-frames/**'
+      - 'tests/product-frames.cjs'
+permissions:
+  contents: read
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check assets/product-page.js && node --check assets/product-design.js
+      - run: npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+      - run: CHROME_BIN="$(which google-chrome)" node tests/product-frames.cjs

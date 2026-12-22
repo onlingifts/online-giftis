@@ -183,7 +183,7 @@
   if(p.requiresDesignInput||p.requiresCustomizationText||p.requiresCustomizationImage){
    let button=$('designBtn');if(!button){button=document.createElement('button');button.id='designBtn';button.type='button';button.className='og-design-trigger';document.querySelector('.actions')?.before(button)}
    button.textContent=txt('صمّم هديتك هنا','Hediyeni burada tasarla');button.disabled=!p.orderable;
-   button.onclick=()=>{if(!window.OGProductDesign)return;OGProductDesign.open({...p,name:localizedName(p)},async(file,label)=>{await OGProductDesign.saveAttachment(id,file);add(label,true)})}
+   button.onclick=()=>{if(!window.OGProductDesign)return;OGProductDesign.open({...p,name:localizedName(p)},async(file,label)=>{await OGProductDesign.saveAttachment(id,file);await add(label,true)})}
   }
   if($('livePrice'))$('livePrice').textContent=p.price!==null?money(p.price):txt('السعر عند الطلب','Fiyat için iletişime geçin');
   const oldPrice=Number(p.storefront?.compareAtPrice);if(oldPrice>Number(p.price)&&p.price!==null){const el=document.createElement('del');el.className='compare-price';el.textContent=money(oldPrice);$('livePrice')?.after(el)}
@@ -314,8 +314,8 @@
     const player=document.createElement('video');player.controls=true;player.playsInline=true;player.preload='none';player.src=source.href;options.append(player);
    }
   }
-  if(p.requiresCustomizationText||p.requiresDesignInput)options.insertAdjacentHTML('beforeend','<label>الاسم أو النص المطلوب<textarea id="ogText" maxlength="500" rows="2"></textarea></label>');
-  if(p.requiresCustomizationImage||p.requiresDesignInput)options.insertAdjacentHTML('beforeend','<label>صورة التخصيص<input type="file" accept="image/*" id="ogFile"></label>');
+  if(!window.OGProductDesign?.hasFrame?.(p)&&(p.requiresCustomizationText||p.requiresDesignInput))options.insertAdjacentHTML('beforeend','<label>الاسم أو النص المطلوب<textarea id="ogText" maxlength="500" rows="2"></textarea></label>');
+  if(!window.OGProductDesign?.hasFrame?.(p)&&(p.requiresCustomizationImage||p.requiresDesignInput))options.insertAdjacentHTML('beforeend','<label>صورة التخصيص<input type="file" accept="image/*" id="ogFile"></label>');
   options.insertAdjacentHTML('beforeend','<p id="ogWarning" role="alert"></p>');
   ($('designBtn')||actions).before(options);
   if(!p.requiresDesignInput&&p.requiresCustomizationText&&!p.requiresCustomizationImage&&$('designBtn'))$('designBtn').hidden=true;
@@ -346,6 +346,7 @@
  }
  async function add(customOverride,skipPrompt=false,forceIncrement=false){
   if(!product||!product.orderable)return;
+  if(!skipPrompt&&window.OGProductDesign?.hasFrame?.(product))return $('designBtn')?.click();
   let custom=typeof customOverride==='string'?customOverride:'';
   const needsText=Boolean(product.requiresCustomizationText??(product.customizationType==='text'||product.customizationType==='text_and_image'));
   if(currentLang==='ar'){
