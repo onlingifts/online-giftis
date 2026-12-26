@@ -563,8 +563,13 @@ html[lang=ar] #cartModal .checkout-result.err{background:#fff1f2;color:#861528;b
    </div>
    <h3 class="payment-title trn" data-ar="معلومات الشحن" data-tr="Teslimat bilgileri">معلومات الشحن</h3>
    <div class="checkout-grid">
-    <div class="field"><label class="trn" data-ar="الاسم الكامل *" data-tr="Ad soyad *">الاسم الكامل *</label><input id="checkoutName" autocomplete="name"></div>
-    <div class="field"><label class="trn" data-ar="رقم الهاتف *" data-tr="Telefon *">رقم الهاتف *</label><input id="checkoutPhone" type="tel" autocomplete="tel"></div>
+    <div class="field full" style="padding:12px;background:#fff8ed;border:1px solid #dfcaa6;border-radius:12px">
+     <label for="buyerWhatsApp">واتساب صاحب الطلب مع مفتاح الدولة *</label>
+     <input id="buyerWhatsApp" type="tel" autocomplete="section-buyer tel" dir="ltr" maxlength="40" placeholder="+90 5XX XXX XX XX" required aria-describedby="buyerHint">
+     <small id="buyerHint">للتواصل معك بخصوص الدفع وصورة الهدية. لن يظهر رقمك للمستلم.</small>
+    </div>
+    <div class="field"><label class="trn" data-ar="اسم المستلم *" data-tr="Ad soyad *">اسم المستلم *</label><input id="checkoutName" autocomplete="name"></div>
+    <div class="field"><label class="trn" data-ar="هاتف المستلم *" data-tr="Telefon *">هاتف المستلم *</label><input id="checkoutPhone" type="tel" autocomplete="tel"></div>
     <div class="field"><label class="trn" data-ar="الولاية *" data-tr="İl *">الولاية *</label><select id="checkoutCity" required><option value="">اختر الولاية / İl seçiniz</option></select></div>
     <div class="field"><label class="trn" data-ar="المنطقة" data-tr="İlçe">المنطقة</label><select id="checkoutDistrict" required disabled><option value="">اختر المنطقة / İlçe seçiniz</option></select></div>
     <div class="field full"><label class="trn" data-ar="العنوان الكامل *" data-tr="Açık adres *">العنوان الكامل *</label><textarea id="checkoutAddress"></textarea></div>
@@ -1254,6 +1259,23 @@ async function loadProducts(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCategorySettings()});
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshCategorySettings()});
+function buyerWhatsApp(value){
+ if(typeof value!=='string'||value.length>40)return '';
+ const phone=value.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\s()\u200e\u200f\u061c-]/g,'').replace(/^00/,'+');
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)||/^(\+90(?![1-9]\d{9}$)|\+966(?![1-9]\d{8}$)|\+971(?![1-9]\d{8}$)|\+963(?![1-9]\d{8}$))/.test(phone))return '';
+ return phone;
+}
+window.checkBuyerPhone=checkBuyerPhone;
+function checkBuyerPhone(){
+ const input=$('buyerWhatsApp'),phone=buyerWhatsApp(input.value);
+ input.setCustomValidity(phone?'':'أدخل واتسابك مع مفتاح الدولة، مثلاً ‎+90 5XX XXX XX XX');
+ if(!phone){
+  document.querySelector('button[data-checkout-stage="1"]')?.click();
+  input.focus();input.reportValidity();return false;
+ }
+ input.value=phone;return true;
+}
+$('buyerWhatsApp').addEventListener('input',e=>e.target.setCustomValidity(''));
 function checkoutError(message){
  const result=$('checkoutResult');result.className='checkout-result show err';result.textContent=message;
  result.focus()
@@ -1265,6 +1287,7 @@ async function checkout(){
  if(!state.configLoaded){checkoutError(txt('تعذر تحميل أجرة التوصيل. حدّث الصفحة وحاول مجدداً.','Teslimat ücreti yüklenemedi. Sayfayı yenileyip tekrar deneyin.'));return}
  if(!state.cart.length)return;
  if(!state.customer){requestLogin();return}
+ if(!checkBuyerPhone())return;
  const required=['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress'];
  if(required.some(id=>!$(id).value.trim())){checkoutError(txt('رجاءً عبّي الاسم ورقم الهاتف والولاية والمنطقة والعنوان الكامل.','Lütfen ad soyad, telefon, il, ilçe ve açık adres alanlarını doldurun.'));return}
  for(const x of state.cart){
@@ -1278,6 +1301,7 @@ async function checkout(){
  }
  const payload={
   items:state.cart.map(x=>({productId:x.productId,quantity:x.quantity,customizationText:String(x.customizationText||'').trim()})),
+  buyerWhatsApp:$('buyerWhatsApp').value,
   customerName:$('checkoutName').value.trim(),customerPhone:$('checkoutPhone').value.trim(),
   city:$('checkoutCity').value.trim(),district:$('checkoutDistrict').value.trim(),
   address:$('checkoutAddress').value.trim(),notes:state.config?.giftServices?$('checkoutNotes').value.trim():orderNotes(),
@@ -1403,7 +1427,7 @@ $('googleLoginBtn').addEventListener('click',()=>{
  OGCustomerAuth?.googleSignIn()
 });
 $('accountLogout').addEventListener('click',async()=>{await OGCustomerAuth?.signOut();
- for(const id of ['checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress','checkoutNotes','ogGift','transferReceipt'])if($(id))$(id).value='';
+ for(const id of ['buyerWhatsApp','checkoutName','checkoutPhone','checkoutCity','checkoutDistrict','checkoutAddress','checkoutNotes','ogGift','transferReceipt'])if($(id))$(id).value='';
  window.clearGiftDraft?.();if($('ogHide'))$('ogHide').checked=false;
  if($('ogPhoto'))$('ogPhoto').checked=false;
  $('checkoutCity').dispatchEvent(new Event('change'));state.receipt=null;state.customer=null;state.benefits=null;state.notifications=[];state.notificationUnread=0;renderAccount();setAccountMode('login')});
@@ -1448,7 +1472,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 Promise.all([loadConfig(),loadProducts(),initCustomerAccount()]).then(()=>{const q=new URLSearchParams(location.search);if(q.get('cart')==='1')openModal(cartModal);if(q.get('account')==='1'&&!cartModal.classList.contains('open'))openModal(accountModal)});
 })();
 </script>
-<script src="/assets/og-ar-redesign/cart-commerce.js?v=ar-20261216-f674c13" defer></script>
+<script src="/assets/og-ar-redesign/cart-commerce.js?v=buyer1226" defer></script>
 <script defer src="/assets/og-ar-redesign/journey.js?v=gifts-1216c"></script>
 </body>
 </html>
